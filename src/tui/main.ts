@@ -22,6 +22,8 @@ async function main(): Promise<void> {
     workRoot: demo ? join(demoRoot, "trials") : ".work",
     ...(demo ? {
       importRoot: join(demoRoot, "drafts"),
+      advisoriesRoot: join(demoRoot, "advisories"),
+      advisorConfigPath: join(demoRoot, "advisor.json"),
       offlineDemo: { sourcePath, registry: await createDemoRegistry(sourcePath) },
     } : {}),
     toolsVersion: "v1",

@@ -11,6 +11,7 @@ export const COMMANDS = [
   { name: "results", description: "成绩 · 两种模式分别展示" },
   { name: "review", description: "人工复核 · 检查待评分答卷" },
   { name: "judge", description: "独立裁判 · 模型、推理与预算" },
+  { name: "advise", description: "决策参谋 · 补答建议与复核分诊" },
   { name: "current", description: "返回当前会话的任务" },
   { name: "settings", description: "设置 · 吉祥物动画" },
   { name: "home", description: "返回首页" },

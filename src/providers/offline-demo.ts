@@ -5,7 +5,7 @@ import { loadQuestionImages } from "../dataset/question-images.js";
 import { buildUserContent } from "../runner/prompt.js";
 import { ModelProfileSchema } from "../shared/contracts.js";
 import { sha256OfJsonable } from "../shared/hashing.js";
-import { OFFLINE_DEMO_PROVIDER } from "../shared/offline-demo.js";
+import { OFFLINE_DEMO_PROVIDER, OFFLINE_DEMO_ADVISOR, OFFLINE_DEMO_ADVISOR_MODEL } from "../shared/offline-demo.js";
 import type { Registry } from "./pi-adapter.js";
 
 const responses: Readonly<Record<string, string>> = {
@@ -88,5 +88,42 @@ export async function createDemoRegistry(sourcePath: string, tokensPerSecond = 3
       return provider.streamSimple(model, context, options);
     },
   });
-  return { models, profilesById: new Map([[profile.id, profile]]) };
+
+  // 演示参谋：只脚本化复核分诊（演示运行不会产生结果未知的请求）。
+  const advisorProfile = ModelProfileSchema.parse({
+    id: OFFLINE_DEMO_ADVISOR, displayName: "离线演示参谋（本机）", provider: OFFLINE_DEMO_ADVISOR,
+    api: "faux", baseUrl: "local://meiko-offline-advisor",
+    auth: { envVars: ["MEIKO_OFFLINE_DEMO_UNUSED"] },
+    models: [{ id: OFFLINE_DEMO_ADVISOR_MODEL, name: "脚本分诊", input: ["text", "image"], contextWindow: 32768, maxTokens: 4096 }],
+  });
+  const advisorFaux = fauxProvider({ provider: advisorProfile.provider, models: advisorProfile.models, tokensPerSecond });
+  const advisorAnswer: FauxResponseFactory = (context) => {
+    const user = context.messages.find((message) => message.role === "user");
+    const content = user?.content ?? "";
+    const text = typeof content === "string" ? content : content.flatMap((block) => block.type === "text" ? [block.text] : []).join("");
+    if (!text.includes("Protocol: advisor-protocol-v1")) throw new Error("离线演示参谋只支持 advisor-protocol-v1。");
+    const bundles = [...text.matchAll(/--- Queue item \d+ \(trialId=([^,]+), questionId=[^)]+\) ---\n([\s\S]*?)(?=\n--- Queue item |\nReply with only valid JSON|$)/g)];
+    const items = bundles.map((match, index) => {
+      const answerText = /Student answer: ([\s\S]*)$/.exec(match[2]!)?.[1] ?? "";
+      const evidence = answerText.split(/\r?\n/).find((line) => line.trim());
+      if (!evidence) throw new Error("离线演示参谋需要非空答卷。");
+      return { trialId: match[1]!, priority: index === 0 ? "high" : "normal", suspicious: false,
+        reason: "离线演示建议：按队列顺序人工复核，评分以人工确认为准。", evidence };
+    });
+    if (!items.length) throw new Error("离线演示参谋只支持复核分诊。");
+    return fauxAssistantMessage(JSON.stringify({ items }));
+  };
+  const advisorProvider = advisorFaux.provider;
+  models.setProvider({
+    ...advisorProvider,
+    stream: (model, context, options) => {
+      advisorFaux.appendResponses([advisorAnswer]);
+      return advisorProvider.stream(model, context, options);
+    },
+    streamSimple: (model, context, options) => {
+      advisorFaux.appendResponses([advisorAnswer]);
+      return advisorProvider.streamSimple(model, context, options);
+    },
+  });
+  return { models, profilesById: new Map([[profile.id, profile], [advisorProfile.id, advisorProfile]]) };
 }

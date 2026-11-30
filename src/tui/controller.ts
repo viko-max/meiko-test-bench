@@ -14,6 +14,7 @@
 import { existsSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { AnswerMode, Capability, ThinkingLevel } from "../shared/contracts.js";
+import { ProtectionLimitsSchema } from "../shared/contracts.js";
 import { getSupportedThinkingLevels } from "@earendil-works/pi-ai";
 import { importDataset } from "../dataset/import.js";
 import { mediaTypeForRef } from "../dataset/parse.js";
@@ -32,6 +33,9 @@ import { BatchTokenLimitSchema } from "../runner/batch-budget.js";
 import type { RecoveryDecision } from "../runner/recovery.js";
 import { JudgeService, type JudgePlan, type CalibrationReport } from "../service/judge-service.js";
 import { defaultJudgeDraft, JudgeConfigSchema, readJudgeConfig, saveJudgeConfig, type JudgeDraft, type JudgeConfig } from "../grading/judge-config.js";
+import { AdvisorService, type AdvisorPlan, type AdvisorTarget } from "../service/advisor-service.js";
+import { defaultAdvisorDraft, AdvisorConfigSchema, readAdvisorConfig, saveAdvisorConfig, type AdvisorDraft, type AdvisorConfig } from "../advisor/advisor-config.js";
+import { OFFLINE_DEMO_ADVISOR, OFFLINE_DEMO_ADVISOR_MODEL } from "../shared/offline-demo.js";
 import { CollectionWorkspace } from "./collection-controller.js";
 import { ChatWorkspace } from "./chat-controller.js";
 import type { CollectionConfig } from "../shared/collection.js";
@@ -45,6 +49,8 @@ export interface ExamTuiConfig {
   chatRoot?: string;
   collectionClient?: (config: CollectionConfig, getApiKey: () => string | undefined) => AnySearchClient;
   judgeConfigPath?: string;
+  advisorConfigPath?: string;
+  advisoriesRoot?: string;
   datasetsRoot: string;
   modelsConfigPath: string;
   runsRoot: string;
@@ -106,6 +112,8 @@ export interface HomeScreen { kind: "home"; datasets: DatasetInfo[]; tasks: Task
 export interface ReviewScreen { kind: "review"; runId: string; mode: AnswerMode; items: ReviewQueueItem[]; index: number; score: number | null; confirmer: string; reason: string; confirming: boolean; calibrationParent?: CalibrationScreen }
 export interface CalibrationScreen { kind: "calibration"; runId: string; candidates: Awaited<ReturnType<JudgeService["calibrationCandidates"]>>;
   selected: string[]; index: number; report?: CalibrationReport; by: string; reason: string; confirming: boolean; judgeIssue?: string }
+export interface AdviseTargetsScreen { kind: "adviseTargets"; stage: "run" | "target"; tasks: TaskSummary[]; runIndex: number;
+  runId?: string; mode?: AnswerMode; targets: AdvisorTarget[]; targetIndex: number }
 
 export type Screen =
   | { kind: "opening"; home?: HomeScreen }
@@ -116,6 +124,10 @@ export type Screen =
   | { kind: "judge"; draft: JudgeDraft; groups: ProviderGroup[]; stage: "config" | "provider" | "model"; providerIndex: number; modelIndex: number }
   | { kind: "judgeConfirm"; plan: JudgePlan; parent: ReviewScreen | CalibrationScreen }
   | { kind: "judgeRun"; jobId: string; plan: JudgePlan; parent: ReviewScreen | CalibrationScreen }
+  | { kind: "advisor"; draft: AdvisorDraft; groups: ProviderGroup[]; stage: "config" | "provider" | "model"; providerIndex: number; modelIndex: number }
+  | AdviseTargetsScreen
+  | { kind: "adviseConfirm"; plan: AdvisorPlan; parent: AdviseTargetsScreen }
+  | { kind: "adviseRun"; jobId: string; plan: AdvisorPlan; parent: AdviseTargetsScreen }
   | CalibrationScreen
   | { kind: "calibrationSample"; parent: CalibrationScreen; sample: Awaited<ReturnType<JudgeService["calibrationSample"]>>;
       tab: "question" | "answer" | "basis" | "comparison"; image?: QuestionImage; imageIndex?: number }
@@ -152,8 +164,10 @@ export class ExamTui {
   private readonly importer: ImportService;
   private activeTaskId?: string;
   private activeJudgeId?: string;
+  private activeAdvisorId?: string;
   private lastJudgeScreen?: Extract<Screen, { kind: "judgeRun" }>;
   private readonly judge: JudgeService;
+  private readonly advisor: AdvisorService;
   private animation: boolean;
   private collection?: CollectionWorkspace;
   private chat?: ChatWorkspace;
@@ -164,6 +178,7 @@ export class ExamTui {
   constructor(private readonly cfg: ExamTuiConfig, service?: TaskControlService) {
     this.service = service ?? new TaskControlService();
     this.judge = new JudgeService(cfg.runsRoot);
+    this.advisor = new AdvisorService(cfg.runsRoot, cfg.advisoriesRoot ?? "advisories");
     this.importer = new ImportService(cfg.datasetsRoot, cfg.importRoot ?? ".import");
     this.animation = cfg.animation ?? true;
     // Default to datasets so direct/tested interaction works without begin();
@@ -181,6 +196,7 @@ export class ExamTui {
     return this.service;
   }
   getJudgeService(): JudgeService { return this.judge; }
+  getAdvisorService(): AdvisorService { return this.advisor; }
   getChatWorkspace(): ChatWorkspace {
     if (!this.chat) this.chat = new ChatWorkspace({
       root: this.cfg.chatRoot ?? join(dirname(this.cfg.runsRoot), "chats"), registry: (config) => this.registryFor(config),
@@ -480,7 +496,8 @@ export class ExamTui {
   /** Provider groups: pi built-in catalog + our custom endpoints. */
   loadModelGroups(): ProviderGroup[] {
     if (this.cfg.offlineDemo) {
-      const profiles = [...this.cfg.offlineDemo.registry.profilesById.values()];
+      // 作答选择只显示演示作答档案；演示参谋档案由 /advise 独立使用，不混入作答。
+      const profiles = [...this.cfg.offlineDemo.registry.profilesById.values()].filter((profile) => profile.id !== OFFLINE_DEMO_ADVISOR);
       return listProviderGroups({ version: "1", profiles }, false).map((group) => ({ ...group, runnable: true, keyEnv: undefined }));
     }
     return listProviderGroups(loadModelsConfig(this.cfg.modelsConfigPath));
@@ -682,6 +699,7 @@ export class ExamTui {
   /** Start the task via the service; move to the run screen. */
   start(): string | undefined {
     if (this.activeJudgeId) throw new Error("裁判任务仍在运行或存档，请先等待或停止。");
+    if (this.activeAdvisorId) throw new Error("参谋任务仍在运行或存档，请先等待或停止。");
     // 页面切换和停止请求都不代表后台已结束，等待归档完成后才允许启动下一任务。
     if (this.activeTaskId) {
       this.state = { ...this.state, screen: { kind: "run", taskId: this.activeTaskId }, message: "已有任务尚未结束，请等待或停止该任务。" };
@@ -740,7 +758,7 @@ export class ExamTui {
     const id = this.state.taskId;
     if (id) this.stop();
     // 所有会话先获得取消信号；某一类存档失败也不能让另一类继续计费。
-    const results = await Promise.allSettled([this.chat?.stopAndWait(), this.collection?.stopAndWait(), this.judge.stopAndWait(),
+    const results = await Promise.allSettled([this.chat?.stopAndWait(), this.collection?.stopAndWait(), this.judge.stopAndWait(), this.advisor.stopAndWait(),
       id ? this.service.whenDone(id).catch(() => undefined) : undefined]);
     const errors = results.flatMap((result) => result.status === "rejected" ? [result.reason instanceof Error ? result.reason.message : String(result.reason)] : []);
     if (errors.length) throw new Error(`停止或存档失败：${errors.join("；")}`);
@@ -859,7 +877,7 @@ export class ExamTui {
   }
   startJudge(): string {
     const s = this.state.screen; if (s.kind !== "judgeConfirm") throw new Error("请先检查裁判请求摘要。");
-    if (this.activeTaskId || this.activeJudgeId) throw new Error("已有任务尚未结束，请先等待或停止。");
+    if (this.activeTaskId || this.activeJudgeId || this.activeAdvisorId) throw new Error("已有任务尚未结束，请先等待或停止。");
     const id = this.judge.start(s.plan, !!this.cfg.authorisePaid || !!this.cfg.registryOverride);
     this.activeJudgeId = id;
     this.state = { ...this.state, message: undefined, screen: { kind: "judgeRun", jobId: id, plan: s.plan, parent: s.parent } };
@@ -890,6 +908,138 @@ export class ExamTui {
       this.state = { ...this.state, message: undefined, screen: { ...s.parent, report, confirming: false } };
     }
   }
+
+  // ── advisor (决策参谋): suggest-only, independent config/budget/records ──────
+  private advisorPath(): string { return this.cfg.advisorConfigPath ?? join(dirname(this.cfg.modelsConfigPath), "advisor.json"); }
+  /** 演示模式无需手工配置：缺省时落一份指向脚本参谋的默认配置。 */
+  private ensureDemoAdvisorConfig(): AdvisorConfig {
+    const path = this.advisorPath();
+    const existing = readAdvisorConfig(path);
+    if (existing) return existing;
+    const config = AdvisorConfigSchema.parse({ version: 1, profileId: OFFLINE_DEMO_ADVISOR, modelId: OFFLINE_DEMO_ADVISOR_MODEL, thinkingLevel: "off", maxTotalTokens: 50000,
+      limits: ProtectionLimitsSchema.parse({ maxOutputTokens: 2048, maxTurns: 1, maxToolCalls: 1 }) });
+    saveAdvisorConfig(path, config);
+    return config;
+  }
+  /** /advise：已配置（或演示自动配置）直接进入统一目标选择；未配置先打开配置页。 */
+  async openAdvise(): Promise<void> {
+    if (this.cfg.offlineDemo) { this.ensureDemoAdvisorConfig(); await this.openAdviseTargets(); return; }
+    if (!readAdvisorConfig(this.advisorPath())) { this.openAdvisorConfig(); return; }
+    await this.openAdviseTargets();
+  }
+  openAdvisorConfig(): void {
+    const draft = readAdvisorConfig(this.advisorPath()) ?? defaultAdvisorDraft();
+    this.state = { ...this.state, message: undefined, screen: { kind: "advisor", draft, groups: this.loadModelGroups(), stage: "config", providerIndex: 0, modelIndex: 0 } };
+  }
+  advisorPicker(): void {
+    const s = this.state.screen; if (s.kind !== "advisor") return;
+    this.state = { ...this.state, screen: { ...s, stage: "provider" } };
+  }
+  moveAdvisorChoice(step: number): void {
+    const s = this.state.screen; if (s.kind !== "advisor") return;
+    if (s.stage === "provider") this.state = { ...this.state, screen: { ...s, providerIndex: Math.max(0, Math.min(s.groups.length - 1, s.providerIndex + step)) } };
+    if (s.stage === "model") this.state = { ...this.state, screen: { ...s, modelIndex: Math.max(0, Math.min((s.groups[s.providerIndex]?.models.length ?? 0) - 1, s.modelIndex + step)) } };
+  }
+  chooseAdvisor(index?: number): void {
+    const s = this.state.screen; if (s.kind !== "advisor") return;
+    if (s.stage === "provider") { this.state = { ...this.state, screen: { ...s, providerIndex: index ?? s.providerIndex, modelIndex: 0, stage: "model" } }; return; }
+    if (s.stage === "model") {
+      const model = s.groups[s.providerIndex]?.models[index ?? s.modelIndex]; if (!model) return;
+      this.state = { ...this.state, message: undefined, screen: { ...s, stage: "config", draft: { ...s.draft, profileId: model.profileId, modelId: model.modelId, thinkingLevel: "off" } } };
+    }
+  }
+  backAdvisor(): void {
+    const s = this.state.screen; if (s.kind !== "advisor") return;
+    if (s.stage === "config") { void this.gotoHome(); return; }
+    this.state = { ...this.state, screen: { ...s, stage: s.stage === "model" ? "provider" : "config" } };
+  }
+  setAdvisorField(field: "budget" | "output" | "timeout" | "deadline", value: string): void {
+    const s = this.state.screen; if (s.kind !== "advisor") return;
+    const count = Number(value);
+    if (!value.trim() || !Number.isSafeInteger(count) || count <= 0) throw new Error("请输入正整数；时间单位为秒，Token 单位为个。");
+    if ((field === "timeout" || field === "deadline") && count > 2147483) throw new Error("时间上限不能超过 2147483 秒，避免系统计时溢出。");
+    const limits = { ...s.draft.limits, ...(field === "output" ? { maxOutputTokens: count } : field === "timeout" ? { requestTimeoutMs: count * 1000 } : field === "deadline" ? { totalRunTimeMs: count * 1000 } : {}) };
+    this.state = { ...this.state, message: undefined, screen: { ...s, draft: { ...s.draft, limits, ...(field === "budget" ? { maxTotalTokens: count } : {}) } } };
+  }
+  cycleAdvisorThinking(): void {
+    const s = this.state.screen; if (s.kind !== "advisor") return;
+    const model = resolveModel(this.registryFor(s.draft), s.draft.profileId, s.draft.modelId);
+    if (!model) throw new Error("请先选择参谋模型。");
+    const levels = getSupportedThinkingLevels(model); const next = levels[(levels.indexOf(s.draft.thinkingLevel) + 1) % levels.length]!;
+    this.state = { ...this.state, screen: { ...s, draft: { ...s.draft, thinkingLevel: next } } };
+  }
+  saveAdvisor(): void {
+    const s = this.state.screen; if (s.kind !== "advisor") return;
+    if (!s.draft.profileId || !s.draft.modelId || s.draft.maxTotalTokens === null) throw new Error("请先选择参谋模型并填写任务 Token 预算。");
+    const config = AdvisorConfigSchema.parse(s.draft);
+    this.advisor.validateConfig(config, this.registryFor(config)); saveAdvisorConfig(this.advisorPath(), config);
+    this.state = { ...this.state, message: "参谋配置已保存；没有发送请求，建议仍需单独确认。" };
+  }
+  async openAdviseTargets(): Promise<void> {
+    const tasks = this.service.listTasks(this.cfg.runsRoot);
+    if (!tasks.length) { await this.gotoHome(); this.setMessage("暂无历史任务；请先创建一个测评。"); return; }
+    this.state = { ...this.state, message: undefined, screen: { kind: "adviseTargets", stage: "run", tasks, runIndex: 0, targets: [], targetIndex: 0 } };
+  }
+  moveAdviseChoice(step: number): void {
+    const s = this.state.screen; if (s.kind !== "adviseTargets") return;
+    if (s.stage === "run") this.state = { ...this.state, screen: { ...s, runIndex: Math.max(0, Math.min(s.tasks.length - 1, s.runIndex + step)) } };
+    else this.state = { ...this.state, screen: { ...s, targetIndex: Math.max(0, Math.min(s.targets.length - 1, s.targetIndex + step)) } };
+  }
+  async chooseAdviseRun(index?: number): Promise<void> {
+    const s = this.state.screen; if (s.kind !== "adviseTargets" || s.stage !== "run") return;
+    const i = index ?? s.runIndex; const task = s.tasks[i]; if (!task) return;
+    try {
+      const selected = this.service.resolveRunMode(this.cfg.runsRoot, task.runId);
+      const datasetId = this.datasetId(selected.runId);
+      const targets = await this.advisor.targets(selected.runId, join(this.cfg.datasetsRoot, datasetId), datasetId);
+      this.state = { ...this.state, message: targets.length ? undefined : "该任务没有可参谋的目标：无结果未知请求，复核队列为空。",
+        screen: { ...s, stage: "target", runIndex: i, runId: selected.runId, mode: selected.mode, targets, targetIndex: 0 } };
+    } catch (error) {
+      this.state = { ...this.state, message: (error as Error).message };
+    }
+  }
+  async chooseAdvise(index?: number): Promise<void> {
+    const s = this.state.screen; if (s.kind !== "adviseTargets") return;
+    if (s.stage === "run") { await this.chooseAdviseRun(index); return; }
+    const i = Math.max(0, Math.min(s.targets.length - 1, index ?? s.targetIndex));
+    this.state = { ...this.state, screen: { ...s, targetIndex: i } };
+    await this.prepareAdvise();
+  }
+  backAdvise(): void {
+    const s = this.state.screen; if (s.kind !== "adviseTargets") return;
+    if (s.stage === "target") { this.state = { ...this.state, message: undefined, screen: { ...s, stage: "run", targets: [], targetIndex: 0, runId: undefined, mode: undefined } }; return; }
+    void this.gotoHome();
+  }
+  async prepareAdvise(): Promise<void> {
+    const s = this.state.screen; if (s.kind !== "adviseTargets" || s.stage !== "target" || !s.runId) return;
+    const target = s.targets[s.targetIndex]; if (!target) throw new Error("请选择一个参谋目标。");
+    const config = this.cfg.offlineDemo ? this.ensureDemoAdvisorConfig() : readAdvisorConfig(this.advisorPath());
+    if (!config) throw new Error("请先使用 /advise 保存独立参谋配置。");
+    const datasetId = this.datasetId(s.runId), datasetDir = join(this.cfg.datasetsRoot, datasetId);
+    const latest = await this.advisor.targets(s.runId, datasetDir, datasetId);
+    const current = latest.find((item) => item.kind === target.kind && item.trialId === target.trialId);
+    if (!current || current.inputToken !== target.inputToken) throw new Error("参谋材料已变化，请重新选择目标。");
+    const plan = await this.advisor.prepare(target.kind, s.runId, datasetDir, datasetId, target.kind === "reanswer" ? [target.trialId] : [], config, this.registryFor(config));
+    this.state = { ...this.state, message: undefined, screen: { kind: "adviseConfirm", parent: s, plan } };
+  }
+  startAdvise(): string {
+    const s = this.state.screen; if (s.kind !== "adviseConfirm") throw new Error("请先检查参谋请求摘要。");
+    if (this.activeTaskId || this.activeJudgeId || this.activeAdvisorId) throw new Error("已有任务尚未结束，请先等待或停止。");
+    const id = this.advisor.start(s.plan, !!this.cfg.authorisePaid || !!this.cfg.registryOverride || !!this.cfg.offlineDemo);
+    this.activeAdvisorId = id;
+    this.state = { ...this.state, message: undefined, screen: { kind: "adviseRun", jobId: id, plan: s.plan, parent: s.parent } };
+    void this.advisor.whenDone(id).then(() => { if (this.activeAdvisorId === id) this.activeAdvisorId = undefined; });
+    return id;
+  }
+  cancelAdvisePlan(): void {
+    const s = this.state.screen; if (s.kind === "adviseConfirm") this.state = { ...this.state, message: undefined, screen: s.parent };
+  }
+  async finishAdvise(): Promise<void> {
+    const s = this.state.screen; if (s.kind !== "adviseRun") return;
+    if (this.advisor.getStatus(s.jobId)?.state === "running") throw new Error("参谋仍在运行，请等待或按 s 停止。");
+    this.state = { ...this.state, message: undefined, screen: s.parent };
+  }
+
   async openCalibration(runId: string): Promise<void> {
     const readiness = await this.calibrationCandidates(runId);
     this.state = { ...this.state, message: undefined, screen: { kind: "calibration", runId, ...readiness, selected: [], index: 0, by: "", reason: "", confirming: false } };
