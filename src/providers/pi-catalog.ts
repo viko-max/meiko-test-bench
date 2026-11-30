@@ -50,7 +50,9 @@ function anyKeySet(envVars: string[]): boolean {
 export function listProviderGroups(config: ModelsConfig, includeBuiltin = true): ProviderGroup[] {
   const groups: ProviderGroup[] = [];
   const customProviderIds = new Set(config.profiles.map((p) => p.provider));
+  const allowlist = config.builtinAllowlist ? new Set(config.builtinAllowlist) : undefined;
   for (const providerId of includeBuiltin ? getBuiltinProviders() : []) {
+    if (allowlist && !allowlist.has(providerId)) continue;
     const raw = getBuiltinModels(providerId) as unknown as Array<Record<string, unknown>>;
     if (raw.length === 0) continue;
     const keyEnv = keyEnvFor(providerId);
@@ -122,6 +124,10 @@ export function listProviderGroups(config: ModelsConfig, includeBuiltin = true):
  *  a built-in sharing its provider id). Distinct custom provider ids required. */
 export function createMergedRegistry(config: ModelsConfig): Registry {
   const models = builtinModels() as unknown as MutableModels;
+  if (config.builtinAllowlist) {
+    const allowed = new Set(config.builtinAllowlist);
+    for (const providerId of getBuiltinProviders()) if (!allowed.has(providerId)) models.deleteProvider(providerId);
+  }
   const profilesById = new Map<string, ModelProfile>();
   const seen = new Set<string>();
   for (const profile of config.profiles) {

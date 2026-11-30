@@ -67,6 +67,7 @@ export const PAGE_MASCOTS: Record<Screen["kind"], MascotColorway> = {
   tasks: "black", detail: "black", report: "black", review: "black", reviewImage: "black",
   exceptions: "black", usage: "black",
   judge: "black", judgeConfirm: "black", judgeRun: "black", calibration: "black", calibrationSample: "black",
+  advisor: "black", adviseTargets: "black", adviseConfirm: "black", adviseRun: "black",
 };
 const MASCOT_OVERVIEWS = new Set<Screen["kind"]>(["bank", "datasets", "importPreview", "setup", "pickmodel", "tasks", "settings"]);
 
@@ -186,6 +187,7 @@ export class ExamApp implements Component {
       case "results": await this.tui.nav("scores"); break;
       case "review": await this.tui.nav("review"); break;
       case "judge": this.tui.openJudge(); break;
+      case "advise": await this.tui.openAdvise(); break;
       case "settings": this.tui.gotoSettings(); break;
       case "current": this.tui.openCurrentTask(); break;
       case "help": this.commands.open(); break;
@@ -312,6 +314,7 @@ export class ExamApp implements Component {
       exceptions: "异常结果", usage: "异常结果 / 用量核对",
       judge: "独立裁判 / 配置", judgeConfirm: "独立裁判 / 确认", judgeRun: "独立裁判 / 运行", calibration: "独立裁判 / 人工样本校准",
       calibrationSample: "人工样本校准 / 完整样本",
+      advisor: "决策参谋 / 配置", adviseTargets: "决策参谋 / 目标", adviseConfirm: "决策参谋 / 确认", adviseRun: "决策参谋 / 运行",
       collection: "对话搜题与组卷", chat: "普通对话",
     };
     const mascotColor = PAGE_MASCOTS[screen.kind];
@@ -415,6 +418,10 @@ export class ExamApp implements Component {
     if (s.kind === "judge") return s.stage === "config" ? "m 模型 · b 预算 · o 输出 · r/d 超时秒数 · t 推理 · ↑↓阅读 · Enter 保存 · Esc 返回" : "↑↓/点击 选择 · Enter 确认 · Esc 返回";
     if (s.kind === "judgeConfirm") return "↑↓ 阅读 · Enter 明确开始裁判（可能计费） · Esc 取消";
     if (s.kind === "judgeRun") return "↑↓ 阅读 · s 停止裁判 · Enter/Esc 完成后返回 · /current 回到任务";
+    if (s.kind === "advisor") return s.stage === "config" ? "m 模型 · b 预算 · o 输出 · r/d 超时秒数 · t 推理 · ↑↓阅读 · Enter 保存 · Esc 返回" : "↑↓/点击 选择 · Enter 确认 · Esc 返回";
+    if (s.kind === "adviseTargets") return s.stage === "run" ? "↑↓/点击 选择任务 · Enter 查看目标 · m 配置 · Esc 返回" : "↑↓/点击 选择目标 · Enter 检查参谋请求 · Esc 返回任务";
+    if (s.kind === "adviseConfirm") return "↑↓ 阅读 · Enter 明确开始参谋（可能计费） · Esc 取消";
+    if (s.kind === "adviseRun") return "↑↓ 阅读 · s 停止参谋 · Enter/Esc 完成后返回 · / 命令";
     if (s.kind === "calibration") return s.confirming ? "y 保存样本检查 · Esc 取消 · ↑↓ 阅读摘要" : "n/p 换题 · 空格选 · r 人工核对 · f 样本 · j 请求 · v 离线 · c 检查人 e 依据 · a 摘要 · Esc 返回";
     if (s.kind === "calibrationSample") return s.image ? "n/p 切图 · Esc 返回样本文字 · Ctrl+C 退出" : "1题面 2答卷 3依据 4对照 · i 原图 · ↑↓阅读 · Esc 返回校准";
     if (s.kind === "run") return "↑↓/点击 选择 · Enter 请求明细 · Esc 返回 · s 停止 · / 命令";
@@ -548,6 +555,75 @@ export class ExamApp implements Component {
           ...(status?.metrics ? summaryLines(summarizeRequests(status.metrics.requests)) : []),
           ...(status?.items.map((item) => `${item.questionId} · ${item.state}${item.score === undefined ? "" : ` · 初评 ${item.score}`}${item.error ? `\n${item.error}` : ""}${item.error && item.response ? `\n裁判返回文本 · 停止原因 ${item.response.stopReason}${item.response.containsToolCalls ? " · 含工具调用" : ""}\n${item.response.text || "（无文本）"}` : ""}`) ?? [])].join("\n\n"), 1);
         this.action(lines, status?.state === "running" ? "■ 停止裁判并保存" : "返回评分 / 校准页面 →", () => status?.state === "running" ? this.tui.getJudgeService().stop(screen.jobId) : this.tui.finishJudge(), S.green); break;
+      }
+      case "advisor": {
+        lines.push(paint(" 决策参谋配置 · 保存不发送请求", S.bold, S.yellow));
+        if (screen.stage === "provider") {
+          this.windowedList(lines, screen.groups.length, screen.providerIndex, Math.max(1, this.bodyRows - lines.length - 1), (index, selected) => {
+            const group = screen.groups[index]!;
+            this.row(lines, selected, group.displayName, () => this.tui.chooseAdvisor(index), `${group.models.length} 模型 · ${group.runnable ? "凭据已配置" : "凭据未配置"}`);
+          }, "家");
+        } else if (screen.stage === "model") {
+          const group = screen.groups[screen.providerIndex];
+          this.windowedList(lines, group?.models.length ?? 0, screen.modelIndex, Math.max(1, this.bodyRows - lines.length - 1), (index, selected) => {
+            const model = group!.models[index]!;
+            this.row(lines, selected, model.modelId, () => this.tui.chooseAdvisor(index), `${model.imageInput ? "图片" : "文本"}${model.reasoning ? " · 推理" : ""}`);
+          }, "个");
+        } else {
+          const d = screen.draft;
+          this.judgeBody(lines, [`模型 ${d.profileId || "未选择"} / ${d.modelId || "未选择"}`,
+            `每次参谋任务预算 ${d.maxTotalTokens ?? "必须填写"} Token [b]`, `每次请求最大输出 ${d.limits.maxOutputTokens} Token [o]`,
+            `请求/流空闲 ${d.limits.requestTimeoutMs / 1000} 秒 [r] · 整体 ${d.limits.totalRunTimeMs / 1000} 秒 [d]`,
+            `推理等级 ${d.thinkingLevel} [t]`, "只建议不拍板；建议不改变评分、队列顺序或运行状态，也不回流进作答请求。"].join("\n\n"), 2);
+          this.action(lines, "选择参谋提供商与模型 [m] →", () => this.tui.advisorPicker());
+          this.action(lines, "✔ 保存独立参谋配置", () => this.tui.saveAdvisor(), S.green);
+        }
+        break;
+      }
+      case "adviseTargets": {
+        if (screen.stage === "run") {
+          lines.push(paint(" 决策参谋 · 选择历史任务", S.bold, S.yellow));
+          this.windowedList(lines, screen.tasks.length, screen.runIndex, Math.max(1, this.bodyRows - lines.length - 2), (index, selected) => {
+            const t = screen.tasks[index]!;
+            this.row(lines, selected, t.runId, () => this.tui.chooseAdvise(index), `${t.mode ? `${t.mode} · ` : ""}${t.trialCount} 题`);
+          }, "条");
+          if (!this.tui.demoSource) this.action(lines, "参谋模型与预算配置 [m] →", () => this.tui.openAdvisorConfig());
+          this.action(lines, "← 返回首页", () => this.tui.gotoHome(), S.gray);
+        } else {
+          lines.push(paint(` 决策参谋目标 · ${screen.runId ?? ""}`, S.bold, S.yellow));
+          if (!screen.targets.length) lines.push(paint("   (无参谋目标：无结果未知请求，复核队列为空)", S.gray));
+          this.windowedList(lines, screen.targets.length, screen.targetIndex, Math.max(1, this.bodyRows - lines.length - 1), (index, selected) => {
+            const t = screen.targets[index]!;
+            this.row(lines, selected, t.label, () => this.tui.chooseAdvise(index), `${t.kind === "reanswer" ? "补答建议" : "复核分诊"}${t.blockedReason ? ` · ${t.blockedReason}` : ""}`);
+          }, "个");
+          this.action(lines, "← 返回任务列表", () => this.tui.backAdvise(), S.gray);
+        }
+        break;
+      }
+      case "adviseConfirm": {
+        const p = screen.plan;
+        lines.push(paint(" 明确确认参谋请求", S.bold, S.yellow));
+        this.judgeBody(lines, [p.kind === "reanswer" ? "用途：补答建议，只读运行元数据，不改变运行状态。" : "用途：复核队列分诊，建议优先级，不改变评分与队列顺序。",
+          `参谋 ${p.provider} / ${p.modelId}`, `实际端点 ${p.baseUrl}`, `图片能力 ${p.imageSupport}`,
+          `新请求 ${p.items.filter((i) => i.disposition === "request").length} · 复用 ${p.items.filter((i) => i.disposition === "reuse").length} · 阻止 ${p.items.filter((i) => i.disposition === "blocked").length}`,
+          `任务预算 ${p.config.maxTotalTokens} Token · 最大输出 ${p.config.limits.maxOutputTokens} · 推理 ${p.config.thinkingLevel}`,
+          "只建议不拍板；建议绝不回流进作答请求。Token 预留为本地估算，实际计费以供应商为准。",
+          ...p.items.map((item) => `${item.questionId} · ${item.disposition}${item.reason ? ` · ${item.reason}` : ""}`)].join("\n\n"), 2);
+        this.action(lines, "✔ 明确开始参谋（新请求可能计费）", () => this.onAdviseStart(), S.green);
+        this.action(lines, "取消，保留原页面 →", () => this.tui.cancelAdvisePlan(), S.gray); break;
+      }
+      case "adviseRun": {
+        const status = this.tui.getAdvisorService().getStatus(screen.jobId);
+        lines.push(paint(` 决策参谋 · ${status?.state ?? "无记录"}`, S.bold, S.yellow));
+        const b = status?.budget;
+        const adviceText = (advice: NonNullable<NonNullable<typeof status>["items"][number]["advice"]>) =>
+          "recommendation" in advice ? `建议 ${advice.recommendation} · ${advice.reason}\n证据 ${advice.evidence}`
+            : `优先级 ${advice.priority}${advice.suspicious ? " · 可疑" : ""} · ${advice.reason}\n证据 ${advice.evidence}`;
+        this.judgeBody(lines, [`${screen.plan.provider} / ${screen.plan.modelId}`, status?.error ?? "建议仅供人工决策；评分、队列顺序与运行状态均未改变。",
+          b ? `Token 已知 ${b.knownTokens}/${b.maxTotalTokens} · 预留 ${b.reservedTokens} · 未知预留 ${b.unknownReservedTokens}` : "等待预算记录。",
+          ...(status?.metrics ? summaryLines(summarizeRequests(status.metrics.requests)) : []),
+          ...(status?.items.map((item) => `${item.questionId} · ${item.state}${item.advice ? `\n${adviceText(item.advice)}` : ""}${item.error ? `\n${item.error}` : ""}${item.error && item.response ? `\n参谋返回文本 · 停止原因 ${item.response.stopReason}${item.response.containsToolCalls ? " · 含工具调用" : ""}\n${item.response.text || "（无文本）"}` : ""}`) ?? [])].join("\n\n"), 1);
+        this.action(lines, status?.state === "running" ? "■ 停止参谋并保存" : "返回目标选择 →", () => status?.state === "running" ? this.tui.getAdvisorService().stop(screen.jobId) : this.tui.finishAdvise(), S.green); break;
       }
       case "calibrationSample": {
         const sample = screen.sample;
@@ -1227,6 +1303,41 @@ export class ExamApp implements Component {
       if (matchesKey(data, Key.down)) this.scrollTop++;
       return;
     }
+    if (screen.kind === "advisor") {
+      const key = this.keyChar(data);
+      if (matchesKey(data, Key.escape)) { this.perform(() => this.tui.backAdvisor()); return; }
+      if (isEnter) { this.perform(() => screen.stage === "config" ? this.tui.saveAdvisor() : this.tui.chooseAdvisor()); return; }
+      if (screen.stage !== "config" && (matchesKey(data, Key.up) || matchesKey(data, Key.down))) { this.tui.moveAdvisorChoice(matchesKey(data, Key.up) ? -1 : 1); return; }
+      if (screen.stage === "config") {
+        if (key === "m") { this.tui.advisorPicker(); return; }
+        if (key === "t") { this.perform(() => this.tui.cycleAdvisorThinking()); return; }
+        if (["b", "o", "r", "d"].includes(key)) { this.editAdvisorField(key === "b" ? "budget" : key === "o" ? "output" : key === "r" ? "timeout" : "deadline"); return; }
+      }
+      if (matchesKey(data, Key.up)) this.scrollTop = Math.max(0, this.scrollTop - 1);
+      if (matchesKey(data, Key.down)) this.scrollTop++;
+      return;
+    }
+    if (screen.kind === "adviseTargets") {
+      if (matchesKey(data, Key.escape)) { this.perform(() => this.tui.backAdvise()); return; }
+      if (isEnter) { this.perform(() => this.tui.chooseAdvise()); return; }
+      if (matchesKey(data, Key.up) || matchesKey(data, Key.down)) { this.tui.moveAdviseChoice(matchesKey(data, Key.up) ? -1 : 1); return; }
+      if (screen.stage === "run" && this.keyChar(data) === "m" && !this.tui.demoSource) { this.perform(() => this.tui.openAdvisorConfig()); return; }
+      return;
+    }
+    if (screen.kind === "adviseConfirm") {
+      if (matchesKey(data, Key.escape)) { this.tui.cancelAdvisePlan(); this.scrollTop = 0; return; }
+      if (isEnter) { this.perform(() => this.onAdviseStart()); return; }
+      if (matchesKey(data, Key.up)) this.scrollTop = Math.max(0, this.scrollTop - 1);
+      if (matchesKey(data, Key.down)) this.scrollTop++;
+      return;
+    }
+    if (screen.kind === "adviseRun") {
+      if (this.keyChar(data) === "s") { this.tui.getAdvisorService().stop(screen.jobId); return; }
+      if (isEnter || matchesKey(data, Key.escape)) { this.perform(() => this.tui.finishAdvise()); return; }
+      if (matchesKey(data, Key.up)) this.scrollTop = Math.max(0, this.scrollTop - 1);
+      if (matchesKey(data, Key.down)) this.scrollTop++;
+      return;
+    }
     if (screen.kind === "calibration") {
       const key = this.keyChar(data);
       if (screen.confirming) {
@@ -1410,6 +1521,17 @@ export class ExamApp implements Component {
     };
     input.onEscape = () => { this.fieldInput = undefined; }; this.fieldInput = input;
   }
+  private editAdvisorField(field: "budget" | "output" | "timeout" | "deadline"): void {
+    const s = this.tui.getState().screen; if (s.kind !== "advisor") return;
+    const input = new Input({ prompt: field === "budget" ? "参谋任务 Token 预算：" : field === "output" ? "单次输出 Token 上限：" : field === "timeout" ? "请求/流空闲上限（秒）：" : "整体请求上限（秒）：" });
+    const value = field === "budget" ? s.draft.maxTotalTokens : field === "output" ? s.draft.limits.maxOutputTokens : field === "timeout" ? s.draft.limits.requestTimeoutMs / 1000 : s.draft.limits.totalRunTimeMs / 1000;
+    input.focused = true; input.setValue(String(value ?? ""));
+    input.onSubmit = (value) => {
+      try { this.tui.setAdvisorField(field, value); this.fieldInput = undefined; }
+      catch (error) { this.tui.setMessage(error instanceof Error ? error.message : String(error)); }
+    };
+    input.onEscape = () => { this.fieldInput = undefined; }; this.fieldInput = input;
+  }
   private editCalibrationField(field: "by" | "reason"): void {
     const s = this.tui.getState().screen; if (s.kind !== "calibration") return;
     const input = new Input({ prompt: field === "by" ? "样本检查人：" : "样本检查依据与适用范围：" });
@@ -1557,6 +1679,15 @@ export class ExamApp implements Component {
     const timer = setInterval(() => { if (this.tui.getState().screen.kind === "judgeRun") this.rerender?.(); }, 500);
     this.runTimer = timer;
     void this.tui.getJudgeService().whenDone(id).then(() => { clearInterval(timer); if (this.runTimer === timer) this.runTimer = undefined; this.rerender?.(); });
+  }
+
+  private onAdviseStart(): void {
+    const id = this.tui.startAdvise();
+    clearInterval(this.runTimer);
+    this.scrollTop = 0;
+    const timer = setInterval(() => { if (this.tui.getState().screen.kind === "adviseRun") this.rerender?.(); }, 500);
+    this.runTimer = timer;
+    void this.tui.getAdvisorService().whenDone(id).then(() => { clearInterval(timer); if (this.runTimer === timer) this.runTimer = undefined; this.rerender?.(); });
   }
 
   private onStart(): void {

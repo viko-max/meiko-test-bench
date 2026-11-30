@@ -13,8 +13,8 @@ async function main(): Promise<void> {
     process.exit(2);
   }
   const datasetId = arg("--dataset", "demo")!;
-  const profileId = arg("--profile", "longcat")!;
-  const modelId = arg("--model", "LongCat-2.5-Preview")!;
+  const profileId = arg("--profile", "spark")!;
+  const modelId = arg("--model", "spark-x2.6")!;
   const limit = Number(arg("--limit", "40"));
   const modesArg = arg("--modes", "both")!;
   const modes: AnswerMode[] = modesArg === "both" ? ["without_tool", "with_tool"] : (modesArg.split(",") as AnswerMode[]);

@@ -34,6 +34,7 @@ pyenv/.venv/Scripts/python.exe -m pip install -r pyenv/requirements.txt
 | `/run` | 创建测评，选择题集、模型、模式和预算 |
 | `/tasks`、`/current` | 查看任务进度，停止或续跑 |
 | `/results`、`/review` | 分模式查看成绩和复核答卷 |
+| `/advise` | 决策参谋：补答建议与复核分诊（只建议，不拍板） |
 | `/chat`、`/model` | 普通多轮对话及模型选择 |
 | `/collect` | 搜索题源并整理题集草稿 |
 | `/settings`、`/quit` | 设置和退出 |
@@ -42,7 +43,9 @@ pyenv/.venv/Scripts/python.exe -m pip install -r pyenv/requirements.txt
 
 测评在独立模式下作答。**两种正式测评模式均禁止联网搜索**。工具模式使用本地 Python 或 TypeScript 子进程，子进程仍共享主机权限。评分依据保存在独立目录，测评请求只包含公开题面和随题附件。
 
-普通聊天、`/collect` 和正式测评分别保存上下文与预算。Spark X2.6 的普通聊天可单独确认供应商原生搜索，默认关闭。缓存或推理用量缺失时界面显示未知。
+普通聊天、`/collect`、正式测评和决策参谋分别保存上下文与预算。Spark X2.6 的普通聊天可单独确认供应商原生搜索，默认关闭。缓存或推理用量缺失时界面显示未知。
+
+决策参谋（advisor）独立于裁判：补答建议只读运行元数据，复核分诊读取与复核员相同的材料。建议落盘在 `advisories/`，不改变评分、队列顺序或运行状态，采纳与否由操作者决定。提供商目录可用 `models.json` 的 `builtinAllowlist` 裁剪 pi 内置提供商；自定义档案不受影响，缺省全显示。
 
 吉祥物原帧为 640×640 透明 PNG。Kitty 支持的终端使用原帧，其他终端按可用空间使用 48 或 64 像素的真彩色半块。
 

@@ -7,7 +7,7 @@ import { ModelProfileSchema } from "../src/shared/contracts.js";
 const cfg = loadModelsConfig("configs/models.example.json");
 
 afterEach(() => {
-  delete process.env.PI_EXAM_LONGCAT_API_KEY;
+  delete process.env.PI_EXAM_SPARK_API_KEY;
 });
 
 describe("pi-catalog: merged provider/model listing", () => {
@@ -29,37 +29,39 @@ describe("pi-catalog: merged provider/model listing", () => {
     expect(group.models[0]?.profileId).toBe(profile.id);
   });
 
-  it("includes both pi built-in providers and our custom endpoints", () => {
+  it("白名单内的内置提供商与自定义端点都显示，白名单外的内置被屏蔽", () => {
     const groups = listProviderGroups(cfg);
     const ids = groups.map((g) => g.providerId);
-    expect(ids).toContain("openai"); // pi built-in
-    expect(ids).toContain("longcat"); // our custom endpoint
-    expect(groups.length).toBeGreaterThan(20); // pi's catalog is large
+    expect(ids).toContain("deepseek"); // 白名单内的 pi 内置
+    expect(ids).toContain("xfyun-spark"); // 自定义端点
+    expect(ids).not.toContain("openai"); // 白名单外
+    expect(ids).not.toContain("longcat"); // 已删除的档案
+    expect(groups.length).toBe(19); // 17 内置 + 2 自定义
   });
 
   it("sorts custom + runnable groups before the rest", () => {
-    process.env.PI_EXAM_LONGCAT_API_KEY = "test-key";
+    process.env.PI_EXAM_SPARK_API_KEY = "test-key";
     const groups = listProviderGroups(cfg);
-    const longcat = groups.findIndex((g) => g.providerId === "longcat");
+    const spark = groups.findIndex((g) => g.providerId === "xfyun-spark");
     const someBuiltin = groups.findIndex((g) => g.source === "builtin" && !g.runnable);
-    expect(longcat).toBeGreaterThanOrEqual(0);
-    expect(longcat).toBeLessThan(someBuiltin);
+    expect(spark).toBeGreaterThanOrEqual(0);
+    expect(spark).toBeLessThan(someBuiltin);
   });
 
   it("marks a provider runnable only when its key env var is set", () => {
-    delete process.env.PI_EXAM_LONGCAT_API_KEY;
-    expect(listProviderGroups(cfg).find((g) => g.providerId === "longcat")?.runnable).toBe(false);
-    process.env.PI_EXAM_LONGCAT_API_KEY = "test-key";
-    expect(listProviderGroups(cfg).find((g) => g.providerId === "longcat")?.runnable).toBe(true);
+    delete process.env.PI_EXAM_SPARK_API_KEY;
+    expect(listProviderGroups(cfg).find((g) => g.providerId === "xfyun-spark")?.runnable).toBe(false);
+    process.env.PI_EXAM_SPARK_API_KEY = "test-key";
+    expect(listProviderGroups(cfg).find((g) => g.providerId === "xfyun-spark")?.runnable).toBe(true);
   });
 });
 
 describe("pi-catalog: merged registry resolves custom AND built-in models", () => {
   it("resolves a custom model from the public template with its verified capability", () => {
     const reg = createMergedRegistry(cfg);
-    const model = resolveModel(reg, "longcat", "LongCat-2.5-Preview");
-    expect(model?.id).toBe("LongCat-2.5-Preview");
-    expect(reg.profilesById.get("longcat")?.capability.imageInput).toBe("unsupported");
+    const model = resolveModel(reg, "spark", "spark-x2.6");
+    expect(model?.id).toBe("spark-x2.6");
+    expect(reg.profilesById.get("spark")?.capability.imageInput).toBe("unsupported");
   });
 
   it("synthesizes a profile for a pi built-in model and resolves it", () => {
@@ -68,7 +70,7 @@ describe("pi-catalog: merged registry resolves custom AND built-in models", () =
     expect(synth?.provider).toBe("openai");
     expect(synth?.api).toBeTruthy();
     expect(synth?.baseUrl).toMatch(/^https?:\/\//);
-    const reg = createMergedRegistry(cfg);
+    const reg = createMergedRegistry({ version: "1", profiles: cfg.profiles });
     reg.profilesById.set(synth!.id, synth!);
     const model = resolveModel(reg, "openai", "gpt-4");
     expect(model?.id).toBe("gpt-4");

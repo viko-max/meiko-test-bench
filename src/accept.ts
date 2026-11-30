@@ -4,7 +4,7 @@
  * present. A single tiny request is placed only with `--probe` (add
  * `--probe-image` to also verify image input). Unknown cost is never zero.
  *
- *   npm run accept -- --scope longcat:LongCat-2.5-Preview --authorise-paid --probe [--probe-image]
+ *   npm run accept -- --scope spark:spark-x2.6 --authorise-paid --probe
  */
 import sharp from "sharp";
 import { loadModelsConfig, resolveApiKeyFromEnv } from "./providers/models-config.js";

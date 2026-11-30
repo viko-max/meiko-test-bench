@@ -215,6 +215,8 @@ export const ModelsConfigSchema = z
   .object({
     version: z.string(),
     profiles: z.array(ModelProfileSchema).min(1),
+    // 只约束 pi 内置提供商的目录显示与运行注册表；自定义档案天然放行。缺省 = 全显示。
+    builtinAllowlist: z.array(z.string().min(1)).optional(),
   })
   .strict();
 export type ModelsConfig = z.infer<typeof ModelsConfigSchema>;
