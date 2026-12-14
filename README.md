@@ -19,7 +19,7 @@ npm run demo
 
 要调用真实模型，首次配置时将 `configs/models.example.json` 复制到 `configs/models.json`，选好模型档案，再在进程环境中提供对应的 API Key。配置文件只存放环境变量名。真实测评以 `npm run tui -- --authorise-paid` 启动，随后在界面核对模型、模式、题量与预算再开始。
 
-使用 Python 工具前，创建项目内环境并安装依赖。
+使用 Python 工具前，先创建项目内虚拟环境，再用该环境的解释器安装依赖清单。测试套件也需要这份依赖清单。
 
 ```powershell
 python -m venv pyenv/.venv
