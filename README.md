@@ -61,4 +61,6 @@ npm run build
 
 测试使用离线模型和本机 HTTP 测试服务。Windows 目录联接用例需要相应的本机权限。
 
+只有 `tests/tools.test.ts` 里真实执行 `execute_python` 的用例需要本机 Python（解释器须能导入 numpy 和 sympy），可用环境变量 `PI_EXAM_TEST_PYTHON` 指向特定解释器，缺省为 `python`。没有可用的解释器时，这些用例跳过并在测试输出中写明原因，其余用例照常运行。
+
 自有源码采用 [MIT](LICENSE) 许可，第三方和吉祥物素材许可见 [NOTICE](NOTICE.md)。
