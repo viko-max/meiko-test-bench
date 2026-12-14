@@ -92,7 +92,7 @@ describe("人工复核图片阅读", () => {
     try {
       setCapabilities({ ...capabilities, images: null });
       await s.tui.openReviewImage();
-      for (const [width, height] of [[80, 24], [140, 40], [80, 24]]) {
+      for (const [width, height] of [[80, 24], [140, 40], [80, 24]] as const) {
         vi.spyOn(s.app as any, "termRows").mockReturnValue(height);
         const lines = s.app.render(width);
         const text = stripTerminalSequences(lines.join("\n"));

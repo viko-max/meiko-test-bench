@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createServer } from "node:http";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { AssistantMessageEventStream, createModels, fauxAssistantMessage, fauxProvider, fauxToolCall, Type, type Models, type SimpleStreamOptions } from "@earendil-works/pi-ai";
+import { AssistantMessageEventStream, createAssistantMessageEventStream, createModels, fauxAssistantMessage, fauxProvider, fauxToolCall, normalizeContext, Type, type Models, type SimpleStreamOptions } from "@earendil-works/pi-ai";
 import { RequestMetricsCollector, applyNativeUsage } from "../src/runner/request-metrics.js";
 import { emptyUsage, RequestMetricsSchema, summarizeRequests, type RequestMetrics } from "../src/shared/metrics.js";
 import { taskTelemetry } from "../src/service/task-metrics.js";
@@ -135,8 +135,8 @@ describe("真实 Pi 流的旁路采集", () => {
 
   it("挂起流仍由原看门狗取消，指标记录结束且没有重试", async () => {
     const collector = new RequestMetricsCollector();
-    const send = vi.fn(() => new AssistantMessageEventStream());
-    const stream = collector.wrap(makeExamStreamFn({ streamSimple: send } as unknown as Models, { timeoutMs: 20 }))(model, { messages: [] }) as AssistantMessageEventStream;
+    const send = vi.fn(() => createAssistantMessageEventStream());
+    const stream = collector.wrap(makeExamStreamFn({ streamSimple: send } as unknown as Models, { timeoutMs: 20 }))(model, normalizeContext({ messages: [] })) as AssistantMessageEventStream;
     await expect(drain(stream)).rejects.toThrow("STREAM_IDLE_TIMEOUT");
     expect(collector.snapshot().requests[0]).toMatchObject({ status: "failed", usage: emptyUsage() });
     expect(collector.snapshot().requests[0]!.endedAt).not.toBeNull();
@@ -146,10 +146,10 @@ describe("真实 Pi 流的旁路采集", () => {
   it("心跳不算首输出，推理和正文分别计时；回调不复制正文且不重复请求", async () => {
     const collector = new RequestMetricsCollector();
     collector.setThinkingLevel("low");
-    const source = new AssistantMessageEventStream();
+    const source = createAssistantMessageEventStream();
     let options!: SimpleStreamOptions;
     const inner = vi.fn((_m, _c, o) => { options = o; return source; });
-    const stream = collector.wrap(inner)(model, { messages: [] }, { onPayload: () => ({ reasoning_effort: "high", messages: ["private input"] }) }) as AssistantMessageEventStream;
+    const stream = collector.wrap(inner)(model, normalizeContext({ messages: [] }), { onPayload: () => ({ reasoning_effort: "high", messages: ["private input"] }) }) as AssistantMessageEventStream;
     const result = drain(stream);
     await options.onPayload!({}, model);
     await options.onProviderStreamEvent!({ heartbeat: true }, model);
@@ -172,17 +172,17 @@ describe("真实 Pi 流的旁路采集", () => {
 
   it("结果读取路径和失败路径均结束指标记录，不启动第二次请求", async () => {
     const collector = new RequestMetricsCollector();
-    const source = new AssistantMessageEventStream();
+    const source = createAssistantMessageEventStream();
     source.push({ type: "done", reason: "stop", message: fauxAssistantMessage("B") });
     let captured: SimpleStreamOptions | undefined;
     const inner = vi.fn((_m, _c, options) => { captured = options; return source; });
-    const stream = collector.wrap(inner)({ ...model, api: "openai-completions" }, { messages: [] }) as AssistantMessageEventStream;
+    const stream = collector.wrap(inner)({ ...model, api: "openai-completions" }, normalizeContext({ messages: [] })) as AssistantMessageEventStream;
     await stream.result();
     expect(collector.snapshot().requests[0]!.status).toBe("completed");
     await captured!.onProviderStreamEvent!({ usage: { prompt_tokens: 9999, completion_tokens: 9999 } }, model);
     expect(collector.snapshot().requests[0]!.usage.output).toBeNull();
     const failure = collector.wrap(() => { throw new Error("offline failure"); });
-    expect(() => failure(model, { messages: [] })).toThrow("offline failure");
+    expect(() => failure(model, normalizeContext({ messages: [] }))).toThrow("offline failure");
     expect(collector.snapshot().requests[1]!.status).toBe("failed");
     expect(inner).toHaveBeenCalledOnce();
   });
@@ -207,7 +207,7 @@ describe("真实 Pi 流的旁路采集", () => {
       const local = { ...model, api: "openai-completions" as const, baseUrl: `http://127.0.0.1:${address.port}/v1` };
       const collector = new RequestMetricsCollector();
       const stream = collector.wrap(makeExamStreamFn({ streamSimple } as unknown as Models, { timeoutMs: 2000 }))(local,
-        { messages: [{ role: "user", content: "offline fixture", timestamp: Date.now() }] }, { apiKey: "offline-placeholder" }) as AssistantMessageEventStream;
+        normalizeContext({ messages: [{ role: "user", content: "offline fixture", timestamp: Date.now() }] }), { apiKey: "offline-placeholder" }) as AssistantMessageEventStream;
       await drain(stream);
       const metric = collector.snapshot().requests[0]!;
       expect(metric.usage).toMatchObject({ input: 100, output: 10, cacheRead: 0, reasoning: null, cacheWrite: null, totalTokens: 110 });

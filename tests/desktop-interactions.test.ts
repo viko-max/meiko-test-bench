@@ -102,7 +102,7 @@ describe("真实 Pi 鼠标分派与图片显示", () => {
       writeFileSync(source, JSON.stringify([{ id: "q1", question: "核对图片。", assets: [{ ref: "figure.png" }] }]));
       const draft = s.tui.getImporter().importSource(source, { datasetId: "image-demo" });
       await s.tui.openDraftImage(draft.draftId, 0);
-      for (const [width, height] of [[140, 40], [80, 24]]) {
+      for (const [width, height] of [[140, 40], [80, 24]] as const) {
         s.terminal.columns = width; s.terminal.rows = height; s.terminal.resize?.();
         const y = s.row("打开系统原图查看器");
         const before = open.mock.calls.length;

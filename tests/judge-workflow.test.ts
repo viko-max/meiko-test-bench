@@ -207,7 +207,7 @@ describe("独立裁判与人工样本校准", () => {
       return { [Symbol.asyncIterator]: async function* () { for await (const event of source) {
         if (event.type === "done") event.message.usage = { ...event.message.usage, input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0 };
         yield event;
-      } }, result: () => source.result() } as AssistantMessageEventStream;
+      } }, result: () => source.result() } as unknown as AssistantMessageEventStream;
     });
     const ids = s.queue.map((item) => item.trialId); const job = await s.judge.whenDone(s.judge.start(await s.plan(ids, "calibration"), true));
     expect(job).toMatchObject({ state: "budget_paused", budget: { unknownRequests: 1, knownTokens: 0 } });

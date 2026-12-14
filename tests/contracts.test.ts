@@ -7,10 +7,10 @@ import {
   assertNoScoringLeak,
   findScoringLeaks,
   assertPublicAssetsClean,
-  AnswerIsolationError,
 } from "../src/shared/contracts.js";
 import { deriveTrialId, deriveRunId } from "../src/shared/ids.js";
-import { assertNoCredentials, scanValueShapes, scanKeyNames, CredentialInConfigError } from "../src/shared/creds.js";
+import { assertNoCredentials, scanValueShapes, scanKeyNames } from "../src/shared/creds.js";
+import { AnswerIsolationError, CredentialInConfigError } from "../src/shared/errors.js";
 import { sha256OfJsonable, requireSha256Hex } from "../src/shared/hashing.js";
 
 const sampleQuestion = {

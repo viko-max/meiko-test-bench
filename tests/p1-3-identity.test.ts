@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { computeConfigDigest } from "../src/shared/ids.js";
+import { computeConfigDigest, type RunConfigIdentity } from "../src/shared/ids.js";
 
-const base = {
+const base: RunConfigIdentity = {
   datasetId: "demo",
   datasetVersion: "1",
   provider: "longcat",

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { AssistantMessageEventStream, createModels, fauxProvider, fauxAssistantMessage, fauxToolCall, type SimpleStreamOptions } from "@earendil-works/pi-ai";
+import { createAssistantMessageEventStream, createModels, fauxProvider, fauxAssistantMessage, fauxToolCall, normalizeContext, type SimpleStreamOptions } from "@earendil-works/pi-ai";
 import { ChatService } from "../src/service/chat-service.js";
 import { ChatConfigSchema, type ChatConfig, type ChatSession } from "../src/shared/chat.js";
 import { ModelProfileSchema } from "../src/shared/contracts.js";
@@ -34,7 +34,7 @@ describe("独立文本聊天服务", () => {
     const legacy = new BatchTokenBudget(join(s.root, "exam-budget.json"), 10000, false);
     let denied = false;
     const guarded = legacy.wrap(() => { throw new Error("不应发送测评请求"); }, { runId: "offline", trialId: "offline", questionId: "offline" }, () => { denied = true; });
-    expect(() => guarded(model, { messages: [{ role: "user", content: "简短消息", timestamp: Date.now() }] }, { maxTokens: 1024 })).toThrow("请求未发送");
+    expect(() => guarded(model, normalizeContext({ messages: [{ role: "user", content: "简短消息", timestamp: Date.now() }] }), { maxTokens: 1024 })).toThrow("请求未发送");
     expect(denied).toBe(true); expect(legacy.snapshot().reservedTokens).toBe(0);
     s.faux.setResponses([reply("短聊天正常返回")]);
     const result = await s.send("简短消息");
@@ -110,7 +110,7 @@ describe("独立文本聊天服务", () => {
   it("供应商未提供用量时显示未知，不能按零消耗继续", async () => {
     const s = fixture(); const message = reply("有正文，无用量证据");
     message.usage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } };
-    const stream = new AssistantMessageEventStream(); stream.push({ type: "done", reason: "stop", message }); stream.end(message);
+    const stream = createAssistantMessageEventStream(); stream.push({ type: "done", reason: "stop", message }); stream.end(message);
     const spy = vi.spyOn(s.registry.models, "streamSimple").mockReturnValue(stream);
     try {
       const result = await s.send();

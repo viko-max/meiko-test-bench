@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { createModels, fauxProvider, fauxAssistantMessage, fauxToolCall, type FauxResponseStep, type SimpleStreamOptions, type AssistantMessageEventStream } from "@earendil-works/pi-ai";
+import { createModels, fauxProvider, fauxAssistantMessage, fauxToolCall, type FauxResponseStep, type JsonObject, type SimpleStreamOptions, type AssistantMessageEventStream } from "@earendil-works/pi-ai";
 import { ModelProfileSchema } from "../src/shared/contracts.js";
 import { CollectionService } from "../src/service/collection-service.js";
 import { AnySearchClient } from "../src/providers/anysearch.js";
@@ -22,7 +22,7 @@ const candidate = (): CollectionCandidateInput => ({
   answerEvidence: [{ sourceId, quote: "Answer: B\nMax score: 5", location: "answer table" }],
   scoring: { questionId: "q1", questionVersion: "1", scoringVersion: "1", answerKind: "single_choice", maxScore: 5, reference: "B", deterministicLocked: false },
 });
-const call = (name: string, args: Record<string, unknown>) => fauxAssistantMessage(fauxToolCall(name, args));
+const call = (name: string, args: JsonObject) => fauxAssistantMessage(fauxToolCall(name, args));
 function fixture(overrides: Record<string, number> = {}, fetchOverride?: typeof fetch) {
   mkdirSync(resolve(".work"), { recursive: true }); const root = mkdtempSync(resolve(".work", "collection-service-"));
   const faux = fauxProvider({ provider: "collect-test", models: [{ id: "collector", contextWindow: 32768, maxTokens: 4096 }] });
@@ -138,7 +138,7 @@ describe("独立对话搜题服务", () => {
       return { [Symbol.asyncIterator]: async function* () { for await (const event of source) {
         if (event.type === "done") event.message.usage = { ...event.message.usage, input: 0, output: 0, cacheRead: 0, cacheWrite: 0, reasoning: 0, totalTokens: 0 };
         yield event;
-      } }, result: () => source.result() } as AssistantMessageEventStream;
+      } }, result: () => source.result() } as unknown as AssistantMessageEventStream;
     });
     try {
       const out = await s.run([call("search", { query: "math" }), fauxAssistantMessage("must not send")]);

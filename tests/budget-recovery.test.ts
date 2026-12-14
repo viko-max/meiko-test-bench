@@ -36,7 +36,7 @@ function fixture(count = 3) {
       input: total === null ? 0 : total - 1, output: total === null ? 0 : 1, totalTokens: total ?? 0 }; return message; };
     return { [Symbol.asyncIterator]: async function* () {
       for await (const event of source) { if (event.type === "done") apply(event.message); else if (event.type === "error") apply(event.error); yield event; }
-    }, result: async () => apply(await source.result()) } as AssistantMessageEventStream;
+    }, result: async () => apply(await source.result()) } as unknown as AssistantMessageEventStream;
   });
   faux.setResponses(Array.from({ length: 20 }, () => response()));
   const cfg = { datasetsRoot: join(root, "datasets"), modelsConfigPath: "unused", runsRoot: join(root, "runs"), workRoot: join(root, "work"), toolsVersion: "v1", pythonInterpreter: "python", registryOverride: { models, profilesById: new Map([["faux", profile]]) } };

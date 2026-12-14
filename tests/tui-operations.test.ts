@@ -401,7 +401,7 @@ describe("TUI 异步操作和任务生命周期", () => {
     const s = fixture();
     let finish!: () => void;
     vi.spyOn(s.tui, "checkDataset").mockImplementation(() => new Promise((done) => {
-      finish = () => done({ datasetId: "demo", total: 1, confirmed: 1, errors: [], missingImages: [], missingScoring: [], plannedMax: 10 });
+      finish = () => done({ datasetId: "demo", total: 1, confirmed: 1, errors: [], missingImages: [], missingScoring: [], plannedMax: 10, byAnswerKind: {} });
     }));
     const stop = vi.spyOn(s.tui, "stopAndWait").mockResolvedValue();
     const quit = vi.fn();

@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach } from "vitest";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fauxProvider, fauxAssistantMessage, createModels } from "@earendil-works/pi-ai";
+import { fauxProvider, fauxAssistantMessage, createModels, type Model } from "@earendil-works/pi-ai";
 import type { StreamFn } from "@earendil-works/pi-agent-core";
 import { ProtectionLimitsSchema, PublicQuestionSchema, type RunSpec } from "../src/shared/contracts.js";
 import { makeExamStreamFn } from "../src/providers/stream-fn.js";
@@ -12,7 +12,7 @@ const question = PublicQuestionSchema.parse({ id: "phy-001", version: "1", subje
 function runSpec(): RunSpec {
   return { datasetId: "demo", datasetVersion: "1", questionId: "phy-001", questionVersion: "1", provider: "faux", modelId: "faux-1", mode: "without_tool", promptVersion: "v1", toolsVersion: "v1", limits: ProtectionLimitsSchema.parse({}) };
 }
-function fauxStream(answer: string): { streamFn: StreamFn; model: ReturnType<ReturnType<typeof fauxProvider>["getModel"]> } {
+function fauxStream(answer: string): { streamFn: StreamFn; model: Model<string> } {
   const faux = fauxProvider();
   const models = createModels();
   models.setProvider(faux.provider);

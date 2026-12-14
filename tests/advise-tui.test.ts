@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import sharp from "sharp";
-import { createModels, fauxProvider, fauxAssistantMessage } from "@earendil-works/pi-ai";
+import { createModels, fauxProvider, fauxAssistantMessage, type FauxModelDefinition } from "@earendil-works/pi-ai";
 import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
 import { ModelProfileSchema, ProtectionLimitsSchema } from "../src/shared/contracts.js";
 import { AdvisorConfigSchema, readAdvisorConfig, saveAdvisorConfig } from "../src/advisor/advisor-config.js";
@@ -31,7 +31,7 @@ async function fauxFixture(options: { unknown?: boolean } = {}) {
     writeFileSync(join(datasetDir, "scoring", `${id}.json`), JSON.stringify({ questionId: id, questionVersion: "1", scoringVersion: "1", answerKind: "open", maxScore: 5,
       reference: "PRIVATE-REFERENCE", rubric: [{ points: 3, evidence: "PRIVATE-RUBRIC-ONE" }, { points: 2, evidence: "PRIVATE-RUBRIC-TWO" }] }));
   }
-  const model = (id: string) => ({ id, name: id, input: ["text", "image"], reasoning: false, contextWindow: 16384, maxTokens: 2048 });
+  const model = (id: string): FauxModelDefinition => ({ id, name: id, input: ["text", "image"], reasoning: false, contextWindow: 16384, maxTokens: 2048 });
   const answerProfile = ModelProfileSchema.parse({ id: "answer-profile", displayName: "离线作答", provider: "answer-hidden", api: "faux", baseUrl: "https://answer.invalid/v1", auth: { envVars: ["OFFLINE_ANSWER_KEY"] }, models: [model("candidate-hidden")], capability: { imageInput: "unverified" } });
   const advisorProfile = ModelProfileSchema.parse({ id: "advisor-profile", displayName: "离线参谋", provider: "advisor-test", api: "faux", baseUrl: "https://advisor.invalid/v1", auth: { envVars: ["OFFLINE_ADVISOR_KEY"] }, models: [model("advisor-model")], capability: { imageInput: "unverified" } });
   const answering = fauxProvider({ provider: "answer-hidden", models: [model("candidate-hidden")] });
