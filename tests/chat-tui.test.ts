@@ -103,6 +103,8 @@ describe("独立聊天的 TUI 完整流程", () => {
   it("聊天存档失败仍取消其他任务，退出错误明确暴露", async () => {
     const s = fixture(); const service = s.tui.getService();
     s.tui.getState().taskId = "offline-task";
+    // stop() 只取消处于 running 状态的任务：调用停止前让任务服务报告运行中。
+    vi.spyOn(service, "getStatus").mockReturnValue({ taskId: "offline-task", state: "running", runIds: [], events: [] });
     const stop = vi.spyOn(service, "stop").mockImplementation(() => {}), done = vi.spyOn(service, "whenDone").mockResolvedValue(undefined);
     const flush = vi.spyOn(s.workspace().service, "flush").mockImplementation(() => { throw new Error("offline chat disk failure"); });
     try { await expect(s.tui.stopAndWait()).rejects.toThrow("offline chat disk failure"); expect(stop).toHaveBeenCalledWith("offline-task"); expect(done).toHaveBeenCalledWith("offline-task"); }

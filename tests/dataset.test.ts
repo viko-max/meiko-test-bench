@@ -27,7 +27,7 @@ function scoring(id: string, max = 10, rubricPoints = 10): string {
     answerKind: "numeric_unit",
     maxScore: max,
     reference: "6 N",
-    rubric: [{ partLabel: "1", points: rubricPoints, acceptAlternatives: [] }],
+    rubric: [{ points: rubricPoints, acceptAlternatives: [] }],
     deterministicLocked: true,
   });
 }

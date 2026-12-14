@@ -73,6 +73,16 @@ export interface RunOneTrialResult {
   archiveError?: string;
 }
 
+/** Run-level config digest EXCLUDES the question, so all questions in a batch
+ *  share one runId; the question is part of the per-trial identity instead.
+ *  The execution policy version (and a non-off thinking level) are folded in,
+ *  so a policy or thinking-level change is a new answering identity. */
+export function deriveRunConfigDigest(spec: RunSpec): string {
+  const { questionId: _qid, questionVersion: _qv, thinkingLevel, ...runLevel } = spec;
+  const policy = { ...runLevel, executionPolicyVersion: EXECUTION_POLICY_VERSION };
+  return shortDigest(thinkingLevel && thinkingLevel !== "off" ? { ...policy, thinkingLevel } : policy);
+}
+
 export async function runOneTrial(p: RunOneTrialParams): Promise<RunOneTrialResult> {
   if (p.executionLease) {
     assertExecutionLease(p.executionLease);
@@ -83,15 +93,11 @@ export async function runOneTrial(p: RunOneTrialParams): Promise<RunOneTrialResu
 
 async function runOneTrialLocked(p: RunOneTrialParams): Promise<RunOneTrialResult> {
   const now = p.now ?? (() => new Date().toISOString());
-  // Run-level config digest EXCLUDES the question, so all questions in a batch
-  // share one runId; the question is part of the per-trial identity instead.
   let configDigest: string;
   if (p.configDigest) {
     configDigest = p.configDigest;
   } else {
-    const { questionId: _qid, questionVersion: _qv, thinkingLevel, ...runLevel } = p.runSpec;
-    const policy = { ...runLevel, executionPolicyVersion: EXECUTION_POLICY_VERSION };
-    configDigest = shortDigest(thinkingLevel && thinkingLevel !== "off" ? { ...policy, thinkingLevel } : policy);
+    configDigest = deriveRunConfigDigest(p.runSpec);
   }
   const runId =
     deriveRunId({
