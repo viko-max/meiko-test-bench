@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { createServer } from "node:http";
 import { once } from "node:events";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
-import { createModels, fauxAssistantMessage, fauxProvider, fauxToolCall, type FauxResponseStep } from "@earendil-works/pi-ai";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { tmp } from "./helpers/tmp.js";
+import { createModels, fauxAssistantMessage, fauxProvider, fauxToolCall, type FauxResponseStep, type JsonObject } from "@earendil-works/pi-ai";
 import { AnySearchClient } from "../src/providers/anysearch.js";
 import { CollectionService } from "../src/service/collection-service.js";
 import { collectionCandidateArgs, collectionDomains, collectionProgress, collectionSourceLinks } from "../src/service/collection-workflow.js";
@@ -20,7 +21,7 @@ const sourceOf = (page: typeof index): CollectionSource => ({ ...page, id: `sour
 const domains = [{ domain: "academic", sub_domains: [{ sub_domain: "academic.paper", description: "Research papers, not school questions", params: {
   query: { required: true, description: "Paper title" }, optional_filter: { required: false, description: "Long optional explanation ".repeat(300) },
 } }] }];
-const tool = (name: string, args: Record<string, unknown>) => fauxAssistantMessage(fauxToolCall(name, args));
+const tool = (name: string, args: JsonObject) => fauxAssistantMessage(fauxToolCall(name, args));
 const lastTool = (context: { messages: unknown[] }) => {
   const message = context.messages.at(-1) as { content: Array<{ type: string; text?: string }> };
   return JSON.parse(message.content.find((part) => part.type === "text")!.text!).value;
@@ -32,7 +33,7 @@ const candidate = (i: number) => {
 };
 
 function fixture(fetcher?: typeof fetch) {
-  mkdirSync(resolve(".work"), { recursive: true }); const root = mkdtempSync(resolve(".work", "collection-workflow-"));
+  const root = tmp("collection-workflow-");
   const model = { id: "collector", name: "Offline collector", contextWindow: 32768, maxTokens: 2048 };
   const faux = fauxProvider({ provider: "workflow-test", models: [model] }), models = createModels(); models.setProvider(faux.provider);
   const profile = ModelProfileSchema.parse({ id: "collector", displayName: "Offline", provider: "workflow-test", api: "faux", baseUrl: "https://offline.example/v1", auth: { envVars: ["OFFLINE_TEST_KEY"] }, models: [model] });

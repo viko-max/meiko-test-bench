@@ -1,20 +1,9 @@
-import { describe, it, expect, afterEach } from "vitest";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { describe, it, expect } from "vitest";
 import { join } from "node:path";
+import { tmp } from "./helpers/tmp.js";
 import sharp from "sharp";
 import { processImageTool, viewImageTool } from "../src/tools/image.js";
 import type { ToolContext } from "../src/tools/context.js";
-
-const dirs: string[] = [];
-function tmp(prefix: string): string {
-  const d = mkdtempSync(join(tmpdir(), prefix));
-  dirs.push(d);
-  return d;
-}
-afterEach(() => {
-  while (dirs.length) rmSync(dirs.pop()!, { recursive: true, force: true });
-});
 
 function ctx(workDir: string, publicDir: string, maxImagePixels = 1_000_000): ToolContext {
   return {
@@ -64,7 +53,7 @@ describe("R2-1 image protection: crop-then-scale + pixel cap", () => {
     await makePng(join(workDir, "big.png"), 1200, 1200); // 1.44M px
     const r = await run(viewImageTool(ctx(workDir, workDir, 500_000)), { path: "big.png" });
     expect(r.isError).toBe(true);
-    expect(r.content[0].text).toMatch(/pixel limit|exceeds/i);
+    expect(r.content[0]?.text).toMatch(/pixel limit|exceeds/i);
   });
 
   it("process_image refuses output over the pixel limit", async () => {
@@ -72,7 +61,7 @@ describe("R2-1 image protection: crop-then-scale + pixel cap", () => {
     await makePng(join(workDir, "src.png"), 1000, 1000); // 1M px
     const r = await run(processImageTool(ctx(workDir, workDir, 500_000)), { path: "src.png", scale: 1 }); // no downscale
     expect(r.isError).toBe(true);
-    expect(r.content[0].text).toMatch(/pixel limit|exceeds/i);
+    expect(r.content[0]?.text).toMatch(/pixel limit|exceeds/i);
   });
 
   it("process_image CAN downscale an over-limit image under the cap", async () => {

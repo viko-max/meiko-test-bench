@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { tmp } from "./helpers/tmp.js";
 import { createModels, fauxAssistantMessage, fauxProvider } from "@earendil-works/pi-ai";
 import { ModelProfileSchema } from "../src/shared/contracts.js";
 import { runBatch } from "../src/runner/batch.js";
@@ -9,10 +10,9 @@ import { ExamTui } from "../src/tui/controller.js";
 import { ExamApp } from "../src/tui/app.js";
 import { TaskControlService } from "../src/service/task-service.js";
 
-// 确定性验证材料保留在 .work，不触及正式题库和历史成绩。
+// 确定性验证材料在用例结束后清理，不触及正式题库和历史成绩。
 async function fixture(reuse = false) {
-  mkdirSync(resolve(".work"), { recursive: true });
-  const root = mkdtempSync(resolve(".work", "review-verification-"));
+  const root = tmp("review-verification-");
   const dataset = join(root, "datasets", "demo");
   mkdirSync(join(dataset, "public"), { recursive: true });
   mkdirSync(join(dataset, "scoring"));

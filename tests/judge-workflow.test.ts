@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import sharp from "sharp";
+import { tmp } from "./helpers/tmp.js";
 import { createModels, fauxProvider, fauxAssistantMessage, fauxText, fauxToolCall, type SimpleStreamOptions, type AssistantMessageEventStream } from "@earendil-works/pi-ai";
 import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
 import { ModelProfileSchema, ProtectionLimitsSchema } from "../src/shared/contracts.js";
@@ -18,7 +19,7 @@ import { ExamApp } from "../src/tui/app.js";
 const answer = "第一步正确。第二步缺少单位。";
 const reply = (score = 3) => JSON.stringify({ score, items: [{ rubricIndex: 0, points: 3, evidence: "第一步正确", note: "第一项满足" }, { rubricIndex: 1, points: score - 3, evidence: "第二步缺少单位", note: "第二项需核查" }] });
 async function fixture(options: { dataAttachment?: boolean } = {}) {
-  mkdirSync(resolve(".work"), { recursive: true }); const root = mkdtempSync(resolve(".work", "judge-workflow-"));
+  const root = tmp("judge-workflow-");
   const datasetDir = join(root, "datasets", "demo"); mkdirSync(join(datasetDir, "public"), { recursive: true }); mkdirSync(join(datasetDir, "scoring"));
   const png = await sharp({ create: { width: 8, height: 6, channels: 3, background: "#389acd" } }).png().toBuffer();
   writeFileSync(join(datasetDir, "public", "figure.png"), png);
@@ -207,7 +208,7 @@ describe("独立裁判与人工样本校准", () => {
       return { [Symbol.asyncIterator]: async function* () { for await (const event of source) {
         if (event.type === "done") event.message.usage = { ...event.message.usage, input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0 };
         yield event;
-      } }, result: () => source.result() } as AssistantMessageEventStream;
+      } }, result: () => source.result() } as unknown as AssistantMessageEventStream;
     });
     const ids = s.queue.map((item) => item.trialId); const job = await s.judge.whenDone(s.judge.start(await s.plan(ids, "calibration"), true));
     expect(job).toMatchObject({ state: "budget_paused", budget: { unknownRequests: 1, knownTokens: 0 } });

@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import sharp from "sharp";
+import { tmp } from "./helpers/tmp.js";
 import { PublicQuestionSchema, ScoringSpecSchema, TrialSchema } from "../src/shared/contracts.js";
 import { gradeTrial, gradeIsStale } from "../src/grading/grade.js";
 import { assertScoring } from "../src/grading/scoring.js";
@@ -15,7 +16,7 @@ import { checkDraft } from "../src/import/convert-check.js";
 const question = PublicQuestionSchema.parse({ id: "q1", version: "1", subject: "math", answerKind: "single_choice", stem: "2+2?", options: { A: "3", B: "4" } });
 const scoring = ScoringSpecSchema.parse({ questionId: "q1", questionVersion: "1", scoringVersion: "1", answerKind: "single_choice", maxScore: 5, reference: "B" });
 const trial = TrialSchema.parse({ trialId: "t1", datasetId: "demo", datasetVersion: "1", questionId: "q1", questionVersion: "1", provider: "offline", modelId: "offline", mode: "without_tool", configDigest: "offline", promptVersion: "v2", toolsVersion: "v1", executionStatus: "completed", finalAnswerSheet: "Final answer: B" });
-function root() { mkdirSync(resolve(".work"), { recursive: true }); return mkdtempSync(resolve(".work", "material-consistency-")); }
+function root() { return tmp("material-consistency-"); }
 
 describe("材料与评分一致性", () => {
   it("评分摘要覆盖同版本答案、分值和细则变化；旧成绩仍可读但不计分", () => {
@@ -36,6 +37,14 @@ describe("材料与评分一致性", () => {
     expect(() => assertScoring({ ...scoring, rubric: [{ points: 4, acceptAlternatives: [] }] }, question)).toThrow("分值之和");
     expect(() => assertScoring({ ...scoring, answerKind: "open" }, question)).toThrow("题型");
     expect(() => assertScoring({ ...scoring, rubric: [{ partLabel: "missing", points: 5, acceptAlternatives: [] }] }, question)).toThrow("小问");
+  });
+  it("单选题参考答案归一化后必须是题面选项之一", () => {
+    const abcd = PublicQuestionSchema.parse({ id: "q1", version: "1", subject: "math", answerKind: "single_choice", stem: "2+2?", options: { A: "3", B: "4", C: "5", D: "6" } });
+    expect(() => assertScoring({ ...scoring, reference: "C." }, abcd)).toThrow("参考答案");
+    expect(() => assertScoring({ ...scoring, reference: "选C" }, abcd)).toThrow("选C");
+    expect(() => assertScoring({ ...scoring, reference: { C: "5" } }, abcd)).toThrow("参考答案");
+    expect(assertScoring({ ...scoring, reference: "c" }, abcd)).toBeUndefined();
+    expect(assertScoring({ ...scoring, reference: " C " }, abcd)).toBeUndefined();
   });
   it("选项在题面中只显示一次，不一致时阻止转换", () => {
     const draft = parseMarkdownSource("Question?\n\n- A. alpha\n- B. beta", "synthetic.md")[0]!;

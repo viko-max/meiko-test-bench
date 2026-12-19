@@ -1,6 +1,7 @@
 import { describe, expect, it, vi, afterEach } from "vitest";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { tmp } from "./helpers/tmp.js";
 import { createModels, fauxProvider, fauxAssistantMessage, fauxToolCall, type AssistantMessageEventStream } from "@earendil-works/pi-ai";
 import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
 import { ModelProfileSchema, ProtectionLimitsSchema } from "../src/shared/contracts.js";
@@ -19,8 +20,7 @@ const response = (tokens: number | null = 100, error = false) => {
   return message;
 };
 function fixture(count = 3) {
-  mkdirSync(resolve(".work"), { recursive: true });
-  const root = mkdtempSync(resolve(".work", "budget-recovery-"));
+  const root = tmp("budget-recovery-");
   const datasetDir = join(root, "datasets", "demo");
   mkdirSync(join(datasetDir, "public"), { recursive: true }); mkdirSync(join(datasetDir, "scoring"));
   for (let i = 1; i <= count; i++) writeFileSync(join(datasetDir, "public", `q${i}.md`), `---\nid: q${i}\nversion: "1"\nsubject: math\nanswer_kind: single_choice\n---\n2+2=? A.3 B.4\n`);
@@ -36,7 +36,7 @@ function fixture(count = 3) {
       input: total === null ? 0 : total - 1, output: total === null ? 0 : 1, totalTokens: total ?? 0 }; return message; };
     return { [Symbol.asyncIterator]: async function* () {
       for await (const event of source) { if (event.type === "done") apply(event.message); else if (event.type === "error") apply(event.error); yield event; }
-    }, result: async () => apply(await source.result()) } as AssistantMessageEventStream;
+    }, result: async () => apply(await source.result()) } as unknown as AssistantMessageEventStream;
   });
   faux.setResponses(Array.from({ length: 20 }, () => response()));
   const cfg = { datasetsRoot: join(root, "datasets"), modelsConfigPath: "unused", runsRoot: join(root, "runs"), workRoot: join(root, "work"), toolsVersion: "v1", pythonInterpreter: "python", registryOverride: { models, profilesById: new Map([["faux", profile]]) } };

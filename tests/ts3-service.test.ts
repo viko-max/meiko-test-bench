@@ -1,14 +1,11 @@
-import { describe, it, expect, afterAll } from "vitest";
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { describe, it, expect } from "vitest";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { tmp } from "./helpers/tmp.js";
 import { fauxProvider, fauxAssistantMessage, createModels } from "@earendil-works/pi-ai";
 import { ModelProfileSchema, type AnswerMode } from "../src/shared/contracts.js";
 import { TaskControlService } from "../src/service/task-service.js";
 import type { Registry } from "../src/providers/pi-adapter.js";
-
-let root: string;
-afterAll(() => root && rmSync(root, { recursive: true, force: true }));
 
 function scriptedRegistry(): { registry: Registry; setResponses: (r: string[]) => void } {
   const faux = fauxProvider();
@@ -23,7 +20,7 @@ function scriptedRegistry(): { registry: Registry; setResponses: (r: string[]) =
 }
 
 function makeDataset(n: number): { datasetDir: string; runsRoot: string; workRoot: string } {
-  const datasetDir = mkdtempSync(join(tmpdir(), "pi-ts3-ds-"));
+  const datasetDir = tmp("pi-ts3-ds-");
   const publicDir = join(datasetDir, "public");
   const scoringDir = join(datasetDir, "scoring");
   mkdirSync(publicDir, { recursive: true });
@@ -64,7 +61,6 @@ describe("TS-3 TaskControlService (start / stop / read / rebuild)", () => {
     const rebuilt = await svc.rebuildReport(ds.runsRoot, runId, ds.datasetDir, "demo", "without_tool");
     expect(rebuilt.totals.confirmedRaw).toBe(20); // consistent with the live report
     expect(rebuilt.perQuestion).toHaveLength(2);
-    rmSync(ds.datasetDir, { recursive: true, force: true });
   });
 
   it("stop halts before starting new questions", async () => {
@@ -78,6 +74,5 @@ describe("TS-3 TaskControlService (start / stop / read / rebuild)", () => {
     expect(status?.state).toBe("stopped");
     const running = status!.events.filter((e) => e.type === "question_running");
     expect(running).toHaveLength(0); // nothing started after stop
-    rmSync(ds.datasetDir, { recursive: true, force: true });
   });
 });

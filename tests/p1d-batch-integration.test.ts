@@ -1,14 +1,11 @@
-import { describe, it, expect, afterAll } from "vitest";
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { describe, it, expect } from "vitest";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { tmp } from "./helpers/tmp.js";
 import { fauxProvider, fauxAssistantMessage, createModels } from "@earendil-works/pi-ai";
 import { ModelProfileSchema, type AnswerMode } from "../src/shared/contracts.js";
 import { runBatch, type BatchParams } from "../src/runner/batch.js";
 import type { Registry } from "../src/providers/pi-adapter.js";
-
-let root: string;
-afterAll(() => root && rmSync(root, { recursive: true, force: true }));
 
 function scriptedRegistry(): { registry: Registry; setResponses: (r: string[]) => void } {
   const faux = fauxProvider();
@@ -24,7 +21,7 @@ function scriptedRegistry(): { registry: Registry; setResponses: (r: string[]) =
 
 describe("P1-D batch runs through the per-request scheduler (agent-compatible)", () => {
   it("completes with requestSchedulerLimits set (wrapper does not break the agent)", async () => {
-    root = mkdtempSync(join(tmpdir(), "pi-p1d-"));
+    const root = tmp("pi-p1d-");
     const publicDir = join(root, "public");
     const scoringDir = join(root, "scoring");
     mkdirSync(publicDir, { recursive: true });

@@ -1,7 +1,8 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import sharp from "sharp";
+import { tmp } from "./helpers/tmp.js";
 import { TuiAltScreen, stripTerminalSequences, type Terminal } from "@earendil-works/pi-tui";
 import { ExamTui } from "../src/tui/controller.js";
 import { ExamApp } from "../src/tui/app.js";
@@ -28,8 +29,7 @@ class TestTerminal implements Terminal {
 }
 
 function fixture() {
-  mkdirSync(resolve(".work"), { recursive: true });
-  const root = mkdtempSync(resolve(".work", "desktop-interactions-"));
+  const root = tmp("desktop-interactions-");
   const publicDir = join(root, "datasets", "demo", "public");
   mkdirSync(publicDir, { recursive: true }); mkdirSync(join(root, "datasets", "demo", "scoring"));
   writeFileSync(join(publicDir, "q1.md"), '---\nid: q1\nversion: "1"\nsubject: math\nanswer_kind: open\n---\n说明条件。\n');
@@ -102,7 +102,7 @@ describe("真实 Pi 鼠标分派与图片显示", () => {
       writeFileSync(source, JSON.stringify([{ id: "q1", question: "核对图片。", assets: [{ ref: "figure.png" }] }]));
       const draft = s.tui.getImporter().importSource(source, { datasetId: "image-demo" });
       await s.tui.openDraftImage(draft.draftId, 0);
-      for (const [width, height] of [[140, 40], [80, 24]]) {
+      for (const [width, height] of [[140, 40], [80, 24]] as const) {
         s.terminal.columns = width; s.terminal.rows = height; s.terminal.resize?.();
         const y = s.row("打开系统原图查看器");
         const before = open.mock.calls.length;

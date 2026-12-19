@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getSupportedThinkingLevels, type SimpleStreamOptions } from "@earendil-works/pi-ai";
+import { getSupportedThinkingLevels, normalizeContext, type SimpleStreamOptions } from "@earendil-works/pi-ai";
 import { createRegistry, resolveModel } from "../src/providers/pi-adapter.js";
 import { makeExamStreamFn } from "../src/providers/stream-fn.js";
 import { ModelsConfigSchema } from "../src/shared/contracts.js";
@@ -55,7 +55,7 @@ describe("星火官方 Chat 协议兼容", () => {
       },
     };
     const stream = metrics.wrap(makeExamStreamFn(registry.models, { maxTokens: 64, timeoutMs: 2000 }))(model,
-      { systemPrompt: "Test", messages: [{ role: "user", content: "Reply OK", timestamp: Date.now() }] }, options);
+      normalizeContext({ systemPrompt: "Test", messages: [{ role: "user", content: "Reply OK", timestamp: Date.now() }] }), options);
     for await (const _event of await stream) { /* 由 Pi 消费标准流协议，不自行解析 SSE。 */ }
     expect((await (await stream).result()).stopReason).toBe("stop"); expect(calls).toBe(1); expect(payloads).toHaveLength(1);
     expect(metrics.snapshot().requests[0]).toMatchObject({ status: "completed", usageSource: "native",

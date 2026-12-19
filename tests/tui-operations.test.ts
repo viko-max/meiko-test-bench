@@ -1,6 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { mkdirSync, mkdtempSync, renameSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { mkdirSync, renameSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { tmp } from "./helpers/tmp.js";
 import { createModels, fauxAssistantMessage, fauxProvider } from "@earendil-works/pi-ai";
 import { ExamApp, SLOGAN } from "../src/tui/app.js";
 import { ExamTui } from "../src/tui/controller.js";
@@ -14,10 +15,9 @@ import { OPENING_DURATION_MS, PAGE_ENTRANCE_DURATION_MS } from "../src/tui/openi
 
 beforeAll(async () => prepareMascotImage());
 
-// 仅生成离线验证材料，保留在项目 .work 中，不修改正式题目和运行结果。
+// 仅生成离线验证材料，存放在系统临时目录并在用例结束后清理，不修改正式题目和运行结果。
 function fixture() {
-  mkdirSync(resolve(".work"), { recursive: true });
-  const root = mkdtempSync(resolve(".work", "tui-verification-"));
+  const root = tmp("tui-verification-");
   const dir = join(root, "datasets", "demo");
   mkdirSync(join(dir, "public"), { recursive: true });
   mkdirSync(join(dir, "scoring"));
@@ -401,7 +401,7 @@ describe("TUI 异步操作和任务生命周期", () => {
     const s = fixture();
     let finish!: () => void;
     vi.spyOn(s.tui, "checkDataset").mockImplementation(() => new Promise((done) => {
-      finish = () => done({ datasetId: "demo", total: 1, confirmed: 1, errors: [], missingImages: [], missingScoring: [], plannedMax: 10 });
+      finish = () => done({ datasetId: "demo", total: 1, confirmed: 1, errors: [], missingImages: [], missingScoring: [], plannedMax: 10, byAnswerKind: {} });
     }));
     const stop = vi.spyOn(s.tui, "stopAndWait").mockResolvedValue();
     const quit = vi.fn();

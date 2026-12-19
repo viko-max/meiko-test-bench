@@ -1,16 +1,18 @@
-# Meiko-TestBench compute environment (Python 3.11.9)
+# Meiko Test-Bench Python dependencies (Python 3.11 or later)
 #
-# The project venv (pyenv/.venv) is created with `include-system-site-packages = true`
-# so it reuses the host Python 3.11.9 libraries already installed system-wide
-# (same approach as the sibling science_bench project). This avoids a slow/failing
-# `pip install` on this host. Versions below are the ones actually importable from
-# the venv (verified 2026-10-08).
+# This file lists the packages the Python answering tools need. Install it into
+# the project-local virtual environment as shown in README.md:
+#
+#   python -m venv pyenv/.venv
+#   <venv interpreter> -m pip install -r pyenv/requirements.txt
+#   (Windows: pyenv/.venv/Scripts/python.exe; macOS/Linux: pyenv/.venv/bin/python)
+#
+# The test suite also needs these packages.
 
 numpy==2.4.6
 sympy==1.14.0
 mpmath==1.3.0
 pillow==12.2.0
 
-# Optional / not installed here (install if a question needs it):
-#   scipy        # MISSING on host; pip install is currently hanging on this host's PyPI access
-#   matplotlib   # 3.11.0 available system-wide (not pinned here)
+# Optional extras (e.g. scipy, matplotlib) are not pinned here; when a new
+# question needs an additional library, pin its version in this file.

@@ -1,15 +1,12 @@
-import { describe, it, expect, afterAll } from "vitest";
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { describe, it, expect } from "vitest";
+import { mkdirSync, writeFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
+import { tmp } from "./helpers/tmp.js";
 import { fauxProvider, fauxAssistantMessage, createModels } from "@earendil-works/pi-ai";
 import { ModelProfileSchema, type AnswerMode } from "../src/shared/contracts.js";
 import { runBatch, type BatchParams } from "../src/runner/batch.js";
 import { TaskControlService } from "../src/service/task-service.js";
 import type { Registry } from "../src/providers/pi-adapter.js";
-
-let root: string;
-afterAll(() => root && rmSync(root, { recursive: true, force: true }));
 
 function scriptedRegistry(): { registry: Registry; setResponses: (r: string[]) => void; callCount: () => number } {
   const faux = fauxProvider();
@@ -34,7 +31,7 @@ function scriptedRegistry(): { registry: Registry; setResponses: (r: string[]) =
 
 describe("R1-4 batch resume: report = old + new from archives (faux, no network)", () => {
   it("partial run then resume: completed never re-requested, totals unchanged", async () => {
-    root = mkdtempSync(join(tmpdir(), "pi-batch-"));
+    const root = tmp("pi-batch-");
     const publicDir = join(root, "public");
     const scoringDir = join(root, "scoring");
     mkdirSync(publicDir, { recursive: true });
@@ -84,7 +81,7 @@ describe("R1-4 batch resume: report = old + new from archives (faux, no network)
   });
 
   it("P1-1: a repeat start WITHOUT --fresh dedups (no re-bill); --fresh re-answers", async () => {
-    root = mkdtempSync(join(tmpdir(), "pi-batch-"));
+    const root = tmp("pi-batch-");
     const publicDir = join(root, "public");
     const scoringDir = join(root, "scoring");
     mkdirSync(publicDir, { recursive: true });
@@ -118,7 +115,7 @@ describe("R1-4 batch resume: report = old + new from archives (faux, no network)
   });
 
   it("P1-4: rebuildReport reloads resumed-from-archive answers via the manifest", async () => {
-    root = mkdtempSync(join(tmpdir(), "pi-batch-"));
+    const root = tmp("pi-batch-");
     const publicDir = join(root, "public");
     const scoringDir = join(root, "scoring");
     mkdirSync(publicDir, { recursive: true });
@@ -146,8 +143,34 @@ describe("R1-4 batch resume: report = old + new from archives (faux, no network)
     expect(report.totals.confirmedRaw).toBe(15); // q1(5) + q2(10)
   });
 
+  it("A9: a dataset with one invalid single-choice reference refuses to start (0 requests, nothing written)", async () => {
+    const root = tmp("pi-batch-");
+    const publicDir = join(root, "public");
+    const scoringDir = join(root, "scoring");
+    mkdirSync(publicDir, { recursive: true });
+    mkdirSync(scoringDir, { recursive: true });
+    writeFileSync(join(publicDir, "q1.md"), `---\nid: q1\nversion: "1"\nsubject: mathematics\nanswer_kind: single_choice\n---\n\n2+2=?\n\n- A. 3\n- B. 4\n- C. 5\n`);
+    writeFileSync(join(scoringDir, "q1.json"), JSON.stringify({ questionId: "q1", questionVersion: "1", scoringVersion: "1", answerKind: "single_choice", maxScore: 5, reference: "B", deterministicLocked: true }));
+    writeFileSync(join(publicDir, "q2.md"), `---\nid: q2\nversion: "1"\nsubject: physics\nanswer_kind: single_choice\n---\n\n1+1=?\n\n- A. 1\n- B. 2\n- C. 3\n`);
+    writeFileSync(join(scoringDir, "q2.json"), JSON.stringify({ questionId: "q2", questionVersion: "1", scoringVersion: "1", answerKind: "single_choice", maxScore: 5, reference: "C.", deterministicLocked: true }));
+
+    const s = scriptedRegistry();
+    s.setResponses(["The answer is B."]);
+    const error = await runBatch({
+      datasetId: "demo", datasetDir: root, modes: ["without_tool" as AnswerMode], profileId: "faux", modelId: "faux-1",
+      limit: 2, runsRoot: join(root, "runs"), workRoot: join(root, "work"), toolsVersion: "v1", pythonInterpreter: "python",
+      modelsConfigPath: "(unused: registryOverride)", registryOverride: s.registry, onProgress: () => {},
+    }).then(() => undefined, (e: Error) => e);
+    expect(error).toBeInstanceOf(Error);
+    expect(error!.message).toContain("q2");
+    expect(error!.message).toContain("C.");
+    expect(error!.message).toContain("未发送任何请求");
+    expect(s.callCount()).toBe(0); // faux registry received 0 model requests
+    expect(existsSync(join(root, "runs"))).toBe(false); // nothing written under the runs root
+  });
+
   it("P1-1: rebuild re-validates the content digest — a changed question is BLOCKED, not re-counted", async () => {
-    root = mkdtempSync(join(tmpdir(), "pi-batch-"));
+    const root = tmp("pi-batch-");
     const publicDir = join(root, "public");
     const scoringDir = join(root, "scoring");
     mkdirSync(publicDir, { recursive: true });

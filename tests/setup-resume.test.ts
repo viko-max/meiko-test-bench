@@ -1,6 +1,7 @@
 import { describe, expect, it, vi, afterEach } from "vitest";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { tmp } from "./helpers/tmp.js";
 import { createModels, fauxProvider, fauxAssistantMessage } from "@earendil-works/pi-ai";
 import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
 import { ModelProfileSchema, ProtectionLimitsSchema } from "../src/shared/contracts.js";
@@ -12,8 +13,7 @@ import { ExamTui } from "../src/tui/controller.js";
 import { ExamApp } from "../src/tui/app.js";
 
 function fixture(reasoning = false, count = 2) {
-  mkdirSync(resolve(".work"), { recursive: true });
-  const root = mkdtempSync(resolve(".work", "setup-resume-"));
+  const root = tmp("setup-resume-");
   const datasetDir = join(root, "datasets", "demo");
   mkdirSync(join(datasetDir, "public"), { recursive: true });
   mkdirSync(join(datasetDir, "scoring"));

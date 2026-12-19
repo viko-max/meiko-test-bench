@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import sharp from "sharp";
+import { tmp } from "./helpers/tmp.js";
 import { createModels, fauxAssistantMessage, fauxProvider, fauxToolCall } from "@earendil-works/pi-ai";
 import { ModelProfileSchema } from "../src/shared/contracts.js";
 import { ImportService } from "../src/import/import-service.js";
@@ -17,8 +18,7 @@ import { Agent } from "@earendil-works/pi-agent-core";
 
 // 测试材料与 faux 响应仅用于验证程序行为；本地 TypeScript 工具实际执行，不冒充模型能力。
 async function fixture(executeTool = false) {
-  mkdirSync(resolve(".work"), { recursive: true });
-  const root = mkdtempSync(resolve(".work", "representative-workflow-"));
+  const root = tmp("representative-workflow-");
   const source = join(root, "source"); mkdirSync(source);
   await sharp({ create: { width: 80, height: 40, channels: 3, background: "#225e93" } }).png().toFile(join(source, "figure.png"));
   await sharp({ create: { width: 40, height: 80, channels: 3, background: "#e36a37" } }).jpeg().toFile(join(source, "second.jpg"));

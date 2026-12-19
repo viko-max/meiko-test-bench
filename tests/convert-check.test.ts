@@ -1,15 +1,15 @@
 import { describe, it, expect } from "vitest";
-import { mkdtempSync, mkdirSync, writeFileSync, existsSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { mkdirSync, writeFileSync, existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import sharp from "sharp";
+import { tmp } from "./helpers/tmp.js";
 import { ImportService } from "../src/import/import-service.js";
 import { checkDraft, scoringComplete } from "../src/import/convert-check.js";
 
 let root: string;
 
 function fresh(): { svc: ImportService; datasetsRoot: string } {
-  mkdirSync(resolve(".work"), { recursive: true });
-  root = mkdtempSync(resolve(".work", "conversion-check-"));
+  root = tmp("conversion-check-");
   const datasetsRoot = join(root, "datasets");
   mkdirSync(datasetsRoot, { recursive: true });
   return { svc: new ImportService(datasetsRoot, join(root, ".import")), datasetsRoot };

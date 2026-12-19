@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { createServer } from "node:http";
-import { mkdirSync, mkdtempSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
+import { tmp } from "./helpers/tmp.js";
 import { fauxProvider, type Models } from "@earendil-works/pi-ai";
 import { streamSimple } from "@earendil-works/pi-ai/api/anthropic-messages";
 import { makeExamStreamFn } from "../src/providers/stream-fn.js";
@@ -10,8 +10,7 @@ import { PublicQuestionSchema, RunSpecSchema } from "../src/shared/contracts.js"
 import { InMemoryTrialRecorder } from "../src/storage/recorder.js";
 
 it("真实 Anthropic SDK + Agent 将扩大的 thinking 输出重新限制，记录参数与本地服务器收到的一致", async () => {
-  mkdirSync(resolve(".work"), { recursive: true });
-  const root = mkdtempSync(resolve(".work", "output-cap-sdk-"));
+  const root = tmp("output-cap-sdk-");
   let calls = 0;
   let received: Record<string, unknown> | undefined;
   const server = createServer((req, res) => {
