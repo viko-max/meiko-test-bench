@@ -8,7 +8,7 @@ Meiko Test-Bench 是一个基于 Pi 的多学科模型测评工具。它将题�
 
 ## 开始使用
 
-需要 Node.js 22.19 或更高版本。若使用 Python 答题工具，另需 Python 3.11 或更高版本。以下 npm 命令示例以 Windows PowerShell 为例。
+支持的 Node 版本见 `package.json` 的 `engines` 字段，CI 在 Windows 上验证 Node 22 和 24。若使用 Python 答题工具，另需 Python 3.11 或更高版本。以下 npm 命令示例以 Windows PowerShell 为例。
 
 ```powershell
 npm ci
