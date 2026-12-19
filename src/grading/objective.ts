@@ -290,6 +290,16 @@ function originalSlice(answer: string, map: number[], text: string, start: numbe
   return answer.slice(from, to);
 }
 
+/** 证据从原文切片后 trim：start/end 是归一化文本中的区间。 */
+function quote(answer: string, norm: NormalizedText, start: number, end: number): string {
+  return originalSlice(answer, norm.map, norm.text, start, end).trim();
+}
+
+/** 匹配中捕获组 1（数值）在归一化文本中的结束下标（分数/歧义逗号/区间检查用）。 */
+function numEnd(m: RegExpExecArray): number {
+  return (m.index ?? 0) + m[0].indexOf(m[1]!) + m[1]!.length;
+}
+
 function normalizeNumericText(answer: string): NormalizedText {
   let text = answer;
   let map = Array.from({ length: answer.length }, (_, i) => i);
@@ -356,36 +366,34 @@ export interface NumericCandidate {
 /** 强证据层：框出的数值 + 最终标记后紧跟的普通数字。最终答案无法解析成普通数字时的复核规则，只在没有任何强候选时介入。 */
 function extractStrongNumericCandidates(answer: string, norm: NormalizedText): NumericCandidate[] {
   const text = norm.text;
-  const quote = (start: number, end: number) => originalSlice(answer, norm.map, text, start, end).trim();
-  const numEnd = (m: RegExpExecArray) => (m.index ?? 0) + m[0].indexOf(m[1]!) + m[1]!.length;
   const strong: NumericCandidate[] = [];
   for (const box of scanBoxed(text)) {
     const boxed = parseBoxedContent(box.content);
-    if (boxed?.value !== undefined) strong.push({ value: boxed.value, unit: boxed.unit ?? "", evidence: quote(box.start, box.end), index: box.start, anchored: true, numEnd: box.end });
+    if (boxed?.value !== undefined) strong.push({ value: boxed.value, unit: boxed.unit ?? "", evidence: quote(answer, norm, box.start, box.end), index: box.start, anchored: true, numEnd: box.end });
   }
   for (const m of text.matchAll(STRONG_ANCHOR_RE)) {
-    strong.push({ value: Number(m[1]), unit: (m[2] ?? "").trim(), evidence: quote(m.index ?? 0, (m.index ?? 0) + m[0].length), index: m.index ?? 0, anchored: true, numEnd: numEnd(m) });
+    strong.push({ value: Number(m[1]), unit: (m[2] ?? "").trim(), evidence: quote(answer, norm, m.index ?? 0, (m.index ?? 0) + m[0].length), index: m.index ?? 0, anchored: true, numEnd: numEnd(m) });
   }
   return strong;
 }
 
-export function extractNumericCandidates(answer: string, norm: NormalizedText = normalizeNumericText(answer)): NumericCandidate[] {
+export function extractNumericCandidates(
+  answer: string,
+  norm: NormalizedText = normalizeNumericText(answer),
+  strong: NumericCandidate[] = extractStrongNumericCandidates(answer, norm),
+): NumericCandidate[] {
   const text = norm.text;
-  // 证据从原文切片；start/end 是归一化文本中的区间。
-  const quote = (start: number, end: number) => originalSlice(answer, norm.map, text, start, end).trim();
-  const numEnd = (m: RegExpExecArray) => (m.index ?? 0) + m[0].indexOf(m[1]!) + m[1]!.length;
-  const strong = extractStrongNumericCandidates(answer, norm);
   if (strong.length > 0) return strong;
 
   const anchored: NumericCandidate[] = [];
   for (const m of text.matchAll(ANCHOR_RE)) {
-    anchored.push({ value: Number(m[1]), unit: (m[2] ?? "").trim(), evidence: quote(m.index ?? 0, (m.index ?? 0) + m[0].length), index: m.index ?? 0, anchored: true, numEnd: numEnd(m) });
+    anchored.push({ value: Number(m[1]), unit: (m[2] ?? "").trim(), evidence: quote(answer, norm, m.index ?? 0, (m.index ?? 0) + m[0].length), index: m.index ?? 0, anchored: true, numEnd: numEnd(m) });
   }
   if (anchored.length > 0) return anchored;
   const out: NumericCandidate[] = [];
   const numRe = new RegExp("(" + NUM + ")\\s*" + UNIT + "?", "g");
   for (const m of text.matchAll(numRe)) {
-    out.push({ value: Number(m[1]), unit: (m[2] ?? "").trim(), evidence: quote(m.index ?? 0, (m.index ?? 0) + m[0].length), index: m.index ?? 0, anchored: false, numEnd: numEnd(m) });
+    out.push({ value: Number(m[1]), unit: (m[2] ?? "").trim(), evidence: quote(answer, norm, m.index ?? 0, (m.index ?? 0) + m[0].length), index: m.index ?? 0, anchored: false, numEnd: numEnd(m) });
   }
   return out;
 }
@@ -558,7 +566,6 @@ export function gradeNumericUnit(s: ScoringSpec, answer: string): ObjectiveResul
 
   // 写法归一化（A1）：提取与歧义检查都在归一化文本上做，quote 把区间映射回答卷原文。
   const norm = normalizeNumericText(answer);
-  const quote = (start: number, end: number) => originalSlice(answer, norm.map, norm.text, start, end).trim();
 
   if (extractBoxedContents(norm.text).some((content) => parseBoxedContent(content)?.value === undefined)) {
     return result({ judgement: "pending", rawScore: 0, items: [], reviewStatus: "pending_human_review", evidence: "boxed numeric expression requires interpretation" }, max);
@@ -566,17 +573,18 @@ export function gradeNumericUnit(s: ScoringSpec, answer: string): ObjectiveResul
 
   // 最终答案是规则无法计算的表达式 -> 待复核，绝不因写法判“错误”。
   // 只在没有任何强候选（框出数值/标记后紧跟的数字）时介入：有强候选时照旧判分。
-  if (extractStrongNumericCandidates(answer, norm).length === 0) {
+  const strong = extractStrongNumericCandidates(answer, norm);
+  if (strong.length === 0) {
     const expr = unparseableFinalExpression(norm.text);
     if (expr) {
       return result(
-        { judgement: "pending", rawScore: 0, items: [], reviewStatus: "pending_human_review", evidence: `final answer is not a plain number: ${quote(expr.start, expr.end)}` },
+        { judgement: "pending", rawScore: 0, items: [], reviewStatus: "pending_human_review", evidence: `final answer is not a plain number: ${quote(answer, norm, expr.start, expr.end)}` },
         max,
       );
     }
   }
 
-  const candidates = extractNumericCandidates(answer, norm);
+  const candidates = extractNumericCandidates(answer, norm, strong);
   if (candidates.length === 0) {
     return result({ judgement: "pending", rawScore: 0, items: [], reviewStatus: "pending_human_review", evidence: "no numeric answer found" }, max);
   }
@@ -609,7 +617,7 @@ export function gradeNumericUnit(s: ScoringSpec, answer: string): ObjectiveResul
   const fraction = afterNum.match(FRACTION_AHEAD_RE);
   if (fraction && fin.numEnd !== undefined) {
     return result(
-      { judgement: "pending", rawScore: 0, items: [], reviewStatus: "pending_human_review", evidence: `${fin.evidence}: written fraction ${quote(fin.numEnd, fin.numEnd + fraction[0].length)} needs interpretation (no symbolic arithmetic)` },
+      { judgement: "pending", rawScore: 0, items: [], reviewStatus: "pending_human_review", evidence: `${fin.evidence}: written fraction ${quote(answer, norm, fin.numEnd, fin.numEnd + fraction[0].length)} needs interpretation (no symbolic arithmetic)` },
       max,
     );
   }
@@ -617,7 +625,7 @@ export function gradeNumericUnit(s: ScoringSpec, answer: string): ObjectiveResul
   const range = afterNum.match(RANGE_AHEAD_RE);
   if (range && fin.numEnd !== undefined) {
     return result(
-      { judgement: "pending", rawScore: 0, items: [], reviewStatus: "pending_human_review", evidence: `${fin.evidence}: written range ${quote(fin.numEnd, fin.numEnd + range[0].length)} needs review` },
+      { judgement: "pending", rawScore: 0, items: [], reviewStatus: "pending_human_review", evidence: `${fin.evidence}: written range ${quote(answer, norm, fin.numEnd, fin.numEnd + range[0].length)} needs review` },
       max,
     );
   }

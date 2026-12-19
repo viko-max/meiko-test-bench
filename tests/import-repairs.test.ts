@@ -45,9 +45,9 @@ describe("导入安全、忠实转换与不可覆盖发布", () => {
     expect(existsSync(join(s.datasets, "demo"))).toBe(false);
   });
 
-  it("单选题参考答案不是选项字母的草稿拒绝发布", async () => {
+  it.each(["C.", "选C"])("单选题参考答案不是选项字母的草稿拒绝发布 %s", async (reference) => {
     const s = setup();
-    s.write([{ id: "q1", question: "选择正确选项。", answer_kind: "single_choice", options: { A: "甲", B: "乙", C: "丙" }, maxScore: 5, answer: "C." }]);
+    s.write([{ id: "q1", question: "选择正确选项。", answer_kind: "single_choice", options: { A: "甲", B: "乙", C: "丙" }, maxScore: 5, answer: reference }]);
     const draft = s.service.importSource(s.file, { datasetId: "demo" });
     const check = s.service.check(draft.draftId);
     expect(check.ok).toBe(false);

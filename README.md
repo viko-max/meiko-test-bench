@@ -64,7 +64,7 @@ pyenv/.venv/bin/python -m pip install -r pyenv/requirements.txt
 
 ## 重评分
 
-规则判分升级后，已有运行里的旧成绩不会被自动改写。需要按新规则更新某次旧运行时，用重评分脚本重新判分：
+规则判分升级后，已有运行里的旧成绩不会被自动改写。需要按新规则更新某次旧运行时，对它执行重评分：
 
 ```powershell
 npx tsx scripts/regrade.ts --run-ids "<runId>" --mode without_tool --dataset datasets/demo
