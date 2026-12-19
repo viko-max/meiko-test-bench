@@ -1,7 +1,8 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import sharp from "sharp";
+import { tmp } from "./helpers/tmp.js";
 import { createModels, fauxAssistantMessage, fauxProvider } from "@earendil-works/pi-ai";
 import { getCapabilities, setCapabilities, stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
 import { ModelProfileSchema } from "../src/shared/contracts.js";
@@ -15,10 +16,9 @@ import { prepareMascotImage } from "../src/tui/mascot.js";
 beforeAll(prepareMascotImage);
 afterEach(() => vi.restoreAllMocks());
 
-// 仅使用确定性题目和本地 faux 模型，材料保留，不修改正式记录。
+// 仅使用确定性题目和本地 faux 模型，材料在用例结束后清理，不修改正式记录。
 async function fixture(withImages = true) {
-  mkdirSync(resolve(".work"), { recursive: true });
-  const root = mkdtempSync(resolve(".work", "review-images-"));
+  const root = tmp("review-images-");
   const dataset = join(root, "datasets", "demo");
   mkdirSync(join(dataset, "public"), { recursive: true });
   mkdirSync(join(dataset, "scoring"));
@@ -92,7 +92,7 @@ describe("人工复核图片阅读", () => {
     try {
       setCapabilities({ ...capabilities, images: null });
       await s.tui.openReviewImage();
-      for (const [width, height] of [[80, 24], [140, 40], [80, 24]]) {
+      for (const [width, height] of [[80, 24], [140, 40], [80, 24]] as const) {
         vi.spyOn(s.app as any, "termRows").mockReturnValue(height);
         const lines = s.app.render(width);
         const text = stripTerminalSequences(lines.join("\n"));

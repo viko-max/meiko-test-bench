@@ -7,7 +7,7 @@ import { ModelProfileSchema, type AnswerMode } from "../src/shared/contracts.js"
 import { TaskControlService } from "../src/service/task-service.js";
 import type { Registry } from "../src/providers/pi-adapter.js";
 
-let root: string;
+let root: string | undefined;
 afterAll(() => root && rmSync(root, { recursive: true, force: true }));
 
 function scriptedRegistry(): { registry: Registry; setResponses: (r: string[]) => void } {

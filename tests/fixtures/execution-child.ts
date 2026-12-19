@@ -1,6 +1,9 @@
-const { acquireExecutionLease } = process.argv.includes("--built")
-  ? await import("../../dist/runner/execution-lock.js")
-  : await import("../../src/runner/execution-lock.js");
+type ExecutionLockModule = typeof import("../../src/runner/execution-lock.js");
+
+const target = process.argv.includes("--built")
+  ? "../../dist/runner/execution-lock.js"
+  : "../../src/runner/execution-lock.js";
+const { acquireExecutionLease } = (await import(target)) as ExecutionLockModule;
 
 try {
   const lease = await acquireExecutionLease();

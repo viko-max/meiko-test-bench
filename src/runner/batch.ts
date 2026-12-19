@@ -15,12 +15,12 @@
  */
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
-import { writeFileSync, readFileSync, existsSync } from "node:fs";
-import { z } from "zod";
+import { writeFileSync, existsSync } from "node:fs";
 import { getSupportedThinkingLevels, type ImageContent } from "@earendil-works/pi-ai";
 import type { AnswerMode } from "../shared/contracts.js";
 import { ProtectionLimitsSchema, ThinkingLevelSchema, TrialSchema, type ThinkingLevel, type ProtectionLimits, type PublicQuestion, type ScoringSpec, type Trial } from "../shared/contracts.js";
-import { importDataset } from "../dataset/import.js";
+import { importDataset, type ImportedEntry } from "../dataset/import.js";
+import { loadLimits } from "../config/limits.js";
 import { readDatasetVersion } from "../dataset/version.js";
 import { createRegistry, resolveModel, type Registry } from "../providers/pi-adapter.js";
 import { loadModelsConfig } from "../providers/models-config.js";
@@ -32,6 +32,7 @@ import { classifyArchived } from "./resume.js";
 import { mapWithConcurrency } from "./concurrency.js";
 import { RequestScheduler, type SchedulerLimits } from "./request-scheduler.js";
 import { gradeTrial, gradeIsStale } from "../grading/grade.js";
+import { assertScoring } from "../grading/scoring.js";
 import { PROMPT_VERSION } from "./prompts.js";
 import { buildModeReport, reportToMarkdown, type ModeReport } from "../reporting/report.js";
 import { renderTrialTranscript } from "../reporting/transcript.js";
@@ -98,38 +99,22 @@ export interface BatchResult {
   questionCount: number;
 }
 
-function loadLimits(path: string | undefined, requestTimeoutMs?: number): ReturnType<typeof ProtectionLimitsSchema.parse> {
-  let base: Record<string, unknown> = {};
-  if (path) {
-    try {
-      const positive = z.number().int().positive();
-      const j = z.object({ version: z.string().optional(), $comment: z.string().optional(),
-        request: z.object({ maxRetries: z.literal(0).optional(), requestTimeoutMs: positive.optional(), maxOutputTokens: positive.optional() }).strict().optional(),
-        perTrial: z.object({ totalRunTimeMs: positive.optional(), maxTurns: positive.optional(), maxToolCalls: positive.optional() }).strict().optional(),
-        perToolCall: z.object({ timeoutMs: positive.optional(), maxOutputBytes: positive.optional(), maxImagePixels: positive.optional() }).strict().optional(),
-      }).strict().parse(JSON.parse(readFileSync(path, "utf8")));
-      const req = j.request ?? {};
-      const per = j.perTrial ?? {};
-      const tool = j.perToolCall ?? {};
-      base = {
-        requestTimeoutMs: req.requestTimeoutMs,
-        maxOutputTokens: req.maxOutputTokens,
-        totalRunTimeMs: per.totalRunTimeMs,
-        maxTurns: per.maxTurns,
-        maxToolCalls: per.maxToolCalls,
-        perToolTimeoutMs: tool.timeoutMs,
-        maxOutputBytes: tool.maxOutputBytes,
-        maxImagePixels: tool.maxImagePixels,
-      };
-    } catch (error) {
-      throw new Error(`保护配置读取或校验失败，不会回退默认值：${error instanceof Error ? error.message : String(error)}`);
-    }
-  }
-  for (const k of Object.keys(base)) if (base[k] === undefined) delete base[k];
-  return ProtectionLimitsSchema.parse({ ...base, ...(requestTimeoutMs !== undefined ? { requestTimeoutMs } : {}) });
-}
-
 // Resume reads durable archives (Trial + Grade + attempt) via loadArchivedTrials; see archive.ts.
+
+/**
+ * A9: 新测评与补答在写入或发请求前校验全部评分材料；校验失败的题让整次运行拒绝开始
+ * （与入库校验一致，取代静默跳过）。只带其他导入错误的题（缺图、公开题面非法）不经过
+ * assertScoring，仍按原有方式排除在计划外；置顶清单的续跑由上方现有拦截拒绝。
+ */
+function assertScoringMaterials(entries: readonly ImportedEntry[]): void {
+  const failures: string[] = [];
+  for (const e of entries) {
+    if (!e.question || !e.scoring) continue;
+    try { assertScoring(e.scoring, e.question); }
+    catch (error) { failures.push(`${e.questionId}: ${(error as Error).message}`); }
+  }
+  if (failures.length > 0) throw new Error(`评分材料校验失败，本次测评拒绝开始，未发送任何请求：\n${failures.join("\n")}`);
+}
 
 export async function runBatch(p: BatchParams): Promise<BatchResult> {
   // 先取得执行权，再读取续跑快照；整个批次及其已启动的并发题目都在保护范围内。
@@ -171,6 +156,7 @@ async function runBatchLocked(p: BatchParams, executionLease: ExecutionLease): P
     questions.set(e.questionId, e.question!);
     if (e.scoring) scorings.set(e.questionId, e.scoring);
   }
+  assertScoringMaterials(imported.entries); // A9: 有校验失败的评分材料就不开始（含补答）
   const plannedMax = pinnedManifest?.plannedMaxScore ?? [...scorings.values()].reduce((a, s) => a + s.maxScore, 0);
   if (recoverySource) {
     const current = confirmed.find((entry) => entry.questionId === recoverySource.questionId);

@@ -1,7 +1,8 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, symlinkSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { existsSync, mkdirSync, readFileSync, writeFileSync, symlinkSync } from "node:fs";
+import { join } from "node:path";
 import sharp from "sharp";
+import { tmp } from "./helpers/tmp.js";
 import { fauxProvider, fauxAssistantMessage, createModels } from "@earendil-works/pi-ai";
 import { ImportService, parseMarkdownSource, parseJsonSource } from "../src/import/import-service.js";
 import { importDataset } from "../src/dataset/import.js";
@@ -16,10 +17,9 @@ import { prepareMascotImage } from "../src/tui/mascot.js";
 
 beforeAll(async () => prepareMascotImage());
 
-// 所有验证材料保留在项目 .work 下，不删除文件，不修改正式题库。
+// 验证材料存放在系统临时目录并在用例结束后清理，不修改正式题库。
 function setup() {
-  mkdirSync(resolve(".work"), { recursive: true });
-  const root = mkdtempSync(resolve(".work", "import-repairs-"));
+  const root = tmp("import-repairs-");
   const source = join(root, "source");
   mkdirSync(source);
   const datasets = join(root, "datasets");
@@ -41,6 +41,17 @@ describe("导入安全、忠实转换与不可覆盖发布", () => {
     s.write([{ ...s.question, question: `原题\n\n${marker}` }]);
     const draft = s.service.importSource(s.file, { datasetId: "demo" });
     expect(s.service.check(draft.draftId).ok).toBe(false);
+    await expect(s.service.confirmDraft(draft.draftId)).rejects.toThrow("入库校验失败");
+    expect(existsSync(join(s.datasets, "demo"))).toBe(false);
+  });
+
+  it.each(["C.", "选C"])("单选题参考答案不是选项字母的草稿拒绝发布 %s", async (reference) => {
+    const s = setup();
+    s.write([{ id: "q1", question: "选择正确选项。", answer_kind: "single_choice", options: { A: "甲", B: "乙", C: "丙" }, maxScore: 5, answer: reference }]);
+    const draft = s.service.importSource(s.file, { datasetId: "demo" });
+    const check = s.service.check(draft.draftId);
+    expect(check.ok).toBe(false);
+    expect(JSON.stringify(check.questions)).toContain("参考答案");
     await expect(s.service.confirmDraft(draft.draftId)).rejects.toThrow("入库校验失败");
     expect(existsSync(join(s.datasets, "demo"))).toBe(false);
   });

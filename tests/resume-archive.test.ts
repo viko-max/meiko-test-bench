@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach } from "vitest";
 import { mkdtempSync, rmSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fauxProvider, fauxAssistantMessage, createModels } from "@earendil-works/pi-ai";
+import { fauxProvider, fauxAssistantMessage, createModels, type Model } from "@earendil-works/pi-ai";
 import type { StreamFn } from "@earendil-works/pi-agent-core";
 import {
   ProtectionLimitsSchema,
@@ -13,11 +13,10 @@ import {
   type Trial,
 } from "../src/shared/contracts.js";
 import { makeExamStreamFn } from "../src/providers/stream-fn.js";
-import { runOneTrial } from "../src/runner/trial-service.js";
+import { deriveRunConfigDigest, runOneTrial } from "../src/runner/trial-service.js";
 import { gradeTrial } from "../src/grading/grade.js";
 import { loadArchivedTrials, writeGradeFile } from "../src/runner/archive.js";
 import { classifyArchived } from "../src/runner/resume.js";
-import { shortDigest } from "../src/shared/hashing.js";
 
 const question = PublicQuestionSchema.parse({
   id: "phy-001",
@@ -56,13 +55,7 @@ function runSpec(over: Partial<RunSpec> = {}): RunSpec {
   };
 }
 
-// configDigest exactly as trial-service derives it (run-level: question excluded).
-function cfgDigest(spec: RunSpec): string {
-  const { questionId: _qid, questionVersion: _qv, ...rest } = spec;
-  return shortDigest(rest);
-}
-
-function fauxStream(answer: string): { streamFn: StreamFn; model: ReturnType<ReturnType<typeof fauxProvider>["getModel"]> } {
+function fauxStream(answer: string): { streamFn: StreamFn; model: Model<string> } {
   const faux = fauxProvider();
   const models = createModels();
   models.setProvider(faux.provider);
@@ -94,7 +87,7 @@ describe("R1-3/4/5 resume + archive (faux, no network)", () => {
     writeGradeFile(runsRoot, runId, trialId, g.grade!);
     expect(existsSync(join(runsRoot, runId, "trials", trialId, "grade.json"))).toBe(true);
 
-    const map = loadArchivedTrials(runsRoot, spec.mode, spec.provider, spec.modelId, cfgDigest(spec));
+    const map = loadArchivedTrials(runsRoot, spec.mode, spec.provider, spec.modelId, deriveRunConfigDigest(spec));
     const a = map.get("phy-001@1");
     expect(a?.trial.executionStatus).toBe("completed");
     expect(a?.grade?.rawScore).toBe(10); // grade reloaded from archive
@@ -121,7 +114,7 @@ describe("R1-3/4/5 resume + archive (faux, no network)", () => {
         provider: "faux",
         modelId: "faux-1",
         mode: "without_tool",
-        configDigest: cfgDigest(spec),
+        configDigest: deriveRunConfigDigest(spec),
         promptVersion: "v1",
         toolsVersion: "v1",
         status: "dispatched",
@@ -129,7 +122,7 @@ describe("R1-3/4/5 resume + archive (faux, no network)", () => {
       }),
     );
 
-    const map = loadArchivedTrials(runsRoot, spec.mode, spec.provider, spec.modelId, cfgDigest(spec));
+    const map = loadArchivedTrials(runsRoot, spec.mode, spec.provider, spec.modelId, deriveRunConfigDigest(spec));
     const a = map.get("phy-001@1");
     expect(a?.hasAttempt).toBe(true);
     expect(a?.trial.executionStatus).toBe("outcome_unknown"); // surfaced, not dropped
@@ -154,7 +147,7 @@ describe("R1-3/4/5 resume + archive (faux, no network)", () => {
     const { streamFn, model } = fauxStream("The answer is 6 N.");
     await runOneTrial({ runSpec: spec, question, index: 0, streamFn, model, tools: [], toolsVersion: "v1", runsRoot, workRoot });
 
-    const map = loadArchivedTrials(runsRoot, spec.mode, spec.provider, spec.modelId, cfgDigest(spec));
+    const map = loadArchivedTrials(runsRoot, spec.mode, spec.provider, spec.modelId, deriveRunConfigDigest(spec));
     expect(map.get("phy-001@1")).toBeTruthy();
     expect(map.get("phy-001@2")).toBeUndefined(); // version bump -> new identity -> re-answer
   });
@@ -168,7 +161,7 @@ describe("R1-3/4/5 resume + archive (faux, no network)", () => {
 
     // Different toolsVersion -> different configDigest -> no match.
     const changed = runSpec({ toolsVersion: "v2" });
-    const map = loadArchivedTrials(runsRoot, changed.mode, changed.provider, changed.modelId, cfgDigest(changed));
+    const map = loadArchivedTrials(runsRoot, changed.mode, changed.provider, changed.modelId, deriveRunConfigDigest(changed));
     expect(map.size).toBe(0);
   });
 });

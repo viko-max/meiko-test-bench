@@ -1,14 +1,14 @@
 import { describe, it, expect } from "vitest";
-import { mkdtempSync, mkdirSync, writeFileSync, existsSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { mkdirSync, writeFileSync, existsSync } from "node:fs";
+import { join } from "node:path";
+import { tmp } from "./helpers/tmp.js";
 import { ImportService } from "../src/import/import-service.js";
 import { importDataset } from "../src/dataset/import.js";
 
 let root: string;
 
 function fresh(): { svc: ImportService; datasetsRoot: string; importRoot: string } {
-  mkdirSync(resolve(".work"), { recursive: true });
-  root = mkdtempSync(resolve(".work", "import-service-"));
+  root = tmp("import-service-");
   const datasetsRoot = join(root, "datasets");
   const importRoot = join(root, ".import");
   mkdirSync(datasetsRoot, { recursive: true });

@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
-import { AssistantMessageEventStream, createModels, fauxProvider, fauxAssistantMessage, fauxToolCall, type SimpleStreamOptions } from "@earendil-works/pi-ai";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { tmp } from "./helpers/tmp.js";
+import { createAssistantMessageEventStream, createModels, fauxProvider, fauxAssistantMessage, fauxToolCall, normalizeContext, type SimpleStreamOptions } from "@earendil-works/pi-ai";
 import { ChatService } from "../src/service/chat-service.js";
 import { ChatConfigSchema, type ChatConfig, type ChatSession } from "../src/shared/chat.js";
 import { ModelProfileSchema } from "../src/shared/contracts.js";
@@ -14,7 +15,7 @@ function reply(text: string) {
   return fauxAssistantMessage(text);
 }
 function fixture(patch: Partial<ChatConfig> = {}, contextWindow = 32768, tokensPerSecond?: number) {
-  mkdirSync(resolve(".work"), { recursive: true }); const root = mkdtempSync(resolve(".work", "chat-service-"));
+  const root = tmp("chat-service-");
   const faux = fauxProvider({ provider: "chat-test", tokensPerSecond, models: [{ id: "text-a", contextWindow, maxTokens: 4096, reasoning: true }, { id: "text-b", contextWindow, maxTokens: 4096, reasoning: true }] });
   const models = createModels(); models.setProvider(faux.provider);
   const profile = ModelProfileSchema.parse({ id: "chat-test", provider: "chat-test", displayName: "离线对话提供方", api: "faux", baseUrl: "https://offline.example/v1", auth: { envVars: ["OFFLINE_CHAT_SERVICE_KEY"] },
@@ -34,7 +35,7 @@ describe("独立文本聊天服务", () => {
     const legacy = new BatchTokenBudget(join(s.root, "exam-budget.json"), 10000, false);
     let denied = false;
     const guarded = legacy.wrap(() => { throw new Error("不应发送测评请求"); }, { runId: "offline", trialId: "offline", questionId: "offline" }, () => { denied = true; });
-    expect(() => guarded(model, { messages: [{ role: "user", content: "简短消息", timestamp: Date.now() }] }, { maxTokens: 1024 })).toThrow("请求未发送");
+    expect(() => guarded(model, normalizeContext({ messages: [{ role: "user", content: "简短消息", timestamp: Date.now() }] }), { maxTokens: 1024 })).toThrow("请求未发送");
     expect(denied).toBe(true); expect(legacy.snapshot().reservedTokens).toBe(0);
     s.faux.setResponses([reply("短聊天正常返回")]);
     const result = await s.send("简短消息");
@@ -110,7 +111,7 @@ describe("独立文本聊天服务", () => {
   it("供应商未提供用量时显示未知，不能按零消耗继续", async () => {
     const s = fixture(); const message = reply("有正文，无用量证据");
     message.usage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } };
-    const stream = new AssistantMessageEventStream(); stream.push({ type: "done", reason: "stop", message }); stream.end(message);
+    const stream = createAssistantMessageEventStream(); stream.push({ type: "done", reason: "stop", message }); stream.end(message);
     const spy = vi.spyOn(s.registry.models, "streamSimple").mockReturnValue(stream);
     try {
       const result = await s.send();

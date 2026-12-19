@@ -14,6 +14,9 @@ export interface GradeTrialResult {
   skipped?: string;
 }
 
+/** A9: 评分材料校验失败时跳过判分的原因前缀（续跑与重评分脚本按它列出被跳过的题）。 */
+export const INVALID_SCORING_PREFIX = "invalid scoring: ";
+
 // 旧记录缺少摘要时不能证明依据未变化；保留历史，但不自动计入当前成绩。
 export function gradeIsStale(grade: Grade, scoring: ScoringSpec): boolean {
   return grade.questionId !== scoring.questionId || grade.scoringVersion !== scoring.scoringVersion ||
@@ -31,7 +34,9 @@ export function regradeApplicable(trial: Trial, scoring: ScoringSpec): boolean {
 export function gradeTrial(trial: Trial, question?: PublicQuestion, scoring?: ScoringSpec, now?: string): GradeTrialResult {
   if (!scoring) return { skipped: "unscored: no scoring spec (not counted toward formal score)" };
   if (!question) return { skipped: "no public question" };
-  assertScoring(scoring, question);
+  // A9: 评分材料不规范的已归档答卷跳过并给原因，不在判分阶段抛错。
+  try { assertScoring(scoring, question); }
+  catch (error) { return { skipped: `${INVALID_SCORING_PREFIX}${(error as Error).message}` }; }
   if (trial.truncated) return { skipped: "truncated (incomplete submission) — not auto-confirmed" };
   if (trial.executionStatus !== "completed" || !trial.finalAnswerSheet) {
     return { skipped: `not gradable: execution ${trial.executionStatus}` };

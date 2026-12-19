@@ -1,6 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { existsSync, mkdirSync, mkdtempSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { tmp } from "./helpers/tmp.js";
 import { createModels, fauxProvider, fauxAssistantMessage } from "@earendil-works/pi-ai";
 import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
 import { ExamApp } from "../src/tui/app.js";
@@ -11,7 +12,7 @@ import { prepareMascotImage } from "../src/tui/mascot.js";
 beforeAll(prepareMascotImage, 20000);
 afterEach(() => vi.restoreAllMocks());
 function fixture() {
-  mkdirSync(resolve(".work"), { recursive: true }); const root = mkdtempSync(resolve(".work", "chat-tui-"));
+  const root = tmp("chat-tui-");
   const faux = fauxProvider({ provider: "chat-ui", models: ["model-a", "model-b"].map((id) => ({ id, reasoning: true, maxTokens: 4096, contextWindow: 32768 })) });
   const models = createModels(); models.setProvider(faux.provider);
   const profile = ModelProfileSchema.parse({ id: "chat-ui", provider: "chat-ui", displayName: "离线聊天验证", api: "faux", baseUrl: "https://offline.example/v1", auth: { envVars: ["OFFLINE_CHAT_UI_KEY"] },
@@ -103,6 +104,8 @@ describe("独立聊天的 TUI 完整流程", () => {
   it("聊天存档失败仍取消其他任务，退出错误明确暴露", async () => {
     const s = fixture(); const service = s.tui.getService();
     s.tui.getState().taskId = "offline-task";
+    // stop() 只取消处于 running 状态的任务：调用停止前让任务服务报告运行中。
+    vi.spyOn(service, "getStatus").mockReturnValue({ taskId: "offline-task", state: "running", runIds: [], events: [] });
     const stop = vi.spyOn(service, "stop").mockImplementation(() => {}), done = vi.spyOn(service, "whenDone").mockResolvedValue(undefined);
     const flush = vi.spyOn(s.workspace().service, "flush").mockImplementation(() => { throw new Error("offline chat disk failure"); });
     try { await expect(s.tui.stopAndWait()).rejects.toThrow("offline chat disk failure"); expect(stop).toHaveBeenCalledWith("offline-task"); expect(done).toHaveBeenCalledWith("offline-task"); }

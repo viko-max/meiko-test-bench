@@ -7,6 +7,7 @@
 import { createInterface } from "node:readline";
 import { ExamTui, type Setup } from "./controller.js";
 import type { TaskEvent } from "../runner/task-events.js";
+import { PROJECT_DEFAULTS } from "../config/defaults.js";
 
 function ask(rl: ReturnType<typeof createInterface>, q: string): Promise<string> {
   return new Promise((res) => rl.question(q, res));
@@ -36,13 +37,13 @@ function eventLine(e: TaskEvent): string | null {
 async function main(): Promise<void> {
   const authorisePaid = process.argv.includes("--authorise-paid");
   const tui = new ExamTui({
-    datasetsRoot: "datasets",
-    modelsConfigPath: "configs/models.json",
-    runsRoot: "runs",
-    workRoot: ".work",
-    toolsVersion: "v1",
-    pythonInterpreter: "pyenv/.venv/Scripts/python.exe",
-    limitsPath: "configs/limits.json",
+    datasetsRoot: PROJECT_DEFAULTS.datasetsRoot,
+    modelsConfigPath: PROJECT_DEFAULTS.modelsConfigPath,
+    runsRoot: PROJECT_DEFAULTS.runsRoot,
+    workRoot: PROJECT_DEFAULTS.workRoot,
+    toolsVersion: PROJECT_DEFAULTS.toolsVersion,
+    pythonInterpreter: PROJECT_DEFAULTS.pythonInterpreter,
+    limitsPath: PROJECT_DEFAULTS.limitsPath,
     authorisePaid,
   });
   const rl = createInterface({ input: process.stdin, output: process.stdout });
@@ -109,7 +110,7 @@ async function main(): Promise<void> {
       console.log(`\n成绩 ${scr.mode}: 确认 ${t.confirmedRaw}/${t.confirmedMax} (计划满分 ${t.plannedMax})`);
       console.log(`覆盖: ${JSON.stringify(scr.report.coverage)}`);
     }
-    console.log(`\n报告目录: runs/${runId}`);
+    console.log(`\n报告目录: ${PROJECT_DEFAULTS.runsRoot}/${runId}`);
   }
   rl.close();
 }

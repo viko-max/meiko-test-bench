@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { tmp } from "./helpers/tmp.js";
 import { createModels, fauxAssistantMessage, fauxProvider } from "@earendil-works/pi-ai";
 import { ModelProfileSchema } from "../src/shared/contracts.js";
 import { runBatch, type BatchParams } from "../src/runner/batch.js";
@@ -11,11 +12,9 @@ import { TaskControlService } from "../src/service/task-service.js";
 import { ReviewService } from "../src/service/review-service.js";
 import { ExamTui } from "../src/tui/controller.js";
 
-// 新建的验证材料保留在 .work，不删除，也不改正式题库和历史运行。
+// 新建的验证材料在系统临时目录创建并在用例结束后清理，不改正式题库和历史运行。
 function setup(open = false) {
-  const base = resolve(".work");
-  mkdirSync(base, { recursive: true });
-  const root = mkdtempSync(join(base, "source-verification-"));
+  const root = tmp("source-verification-");
   const dataset = join(root, "datasets", "demo");
   mkdirSync(join(dataset, "public"), { recursive: true });
   mkdirSync(join(dataset, "scoring"));

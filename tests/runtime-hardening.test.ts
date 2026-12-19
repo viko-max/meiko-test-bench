@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { tmp } from "./helpers/tmp.js";
 import { Type, fauxAssistantMessage, fauxToolCall, createModels, fauxProvider } from "@earendil-works/pi-ai";
 import type { AgentTool } from "@earendil-works/pi-agent-core";
 import { boundedUtf8 } from "../src/shared/utf8.js";
@@ -22,8 +23,7 @@ import type { TaskEvent } from "../src/runner/task-events.js";
 
 const question = PublicQuestionSchema.parse({ id: "q1", version: "1", subject: "math", answerKind: "open", stem: "给出完整解答。", assets: [] });
 function folder() {
-  mkdirSync(resolve(".work"), { recursive: true });
-  return mkdtempSync(resolve(".work", "runtime-hardening-"));
+  return tmp("runtime-hardening-");
 }
 function batchFixture() {
   const root = folder();

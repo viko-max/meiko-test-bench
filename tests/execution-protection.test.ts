@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { spawn, type ChildProcess } from "node:child_process";
 import { once } from "node:events";
-import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { tmp } from "./helpers/tmp.js";
 import { createModels, fauxAssistantMessage, fauxProvider } from "@earendil-works/pi-ai";
 import { ModelProfileSchema, ProtectionLimitsSchema, PublicQuestionSchema } from "../src/shared/contracts.js";
 import { acquireExecutionLease, assertExecutionLease, withExecutionLease, type ExecutionLease } from "../src/runner/execution-lock.js";
@@ -12,9 +13,7 @@ import { makeExamStreamFn } from "../src/providers/stream-fn.js";
 import { probeModel } from "../src/providers/probe.js";
 
 function setup() {
-  const base = resolve(".work");
-  mkdirSync(base, { recursive: true });
-  const root = mkdtempSync(join(base, "execution-verification-"));
+  const root = tmp("execution-verification-");
   mkdirSync(join(root, "public"));
   mkdirSync(join(root, "scoring"));
   for (const id of ["q1", "q2"]) {

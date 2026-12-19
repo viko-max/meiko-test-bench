@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { spawnSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, writeFileSync, existsSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -12,10 +13,49 @@ let workDir: string;
 let publicDir: string;
 let tools: Record<string, AgentTool>;
 
-const PY = process.env.PI_EXAM_TEST_PYTHON ?? "python";
+const PYTHON_ENV_VAR = "PI_EXAM_TEST_PYTHON";
+const DEFAULT_PYTHON = "python";
+const PY = process.env[PYTHON_ENV_VAR] ?? DEFAULT_PYTHON;
+
+// C5: probe the interpreter exactly once per test file, with a bounded wait so
+// a hanging interpreter cannot stall the whole suite.
+const PYTHON_PROBE_SNIPPET = "import numpy, sympy";
+const PYTHON_PROBE_TIMEOUT_MS = 10_000;
+
+// C11: importing numpy and sympy takes 1-2.2 s locally and longer under load;
+// this generous limit only bounds failure detection. Tests that verify timeout
+// behaviour keep the shared 1.5 s limit built in beforeAll below.
+const NUMPY_SYMPY_TOOL_TIMEOUT_MS = 20_000;
+// Same class of problem: a cold tsc start measured ~1.9-2 s on this machine,
+// over the shared 1.5 s limit. This test verifies compile+run, not timeouts.
+const TS_COMPILE_TOOL_TIMEOUT_MS = 20_000;
+const MAX_OUTPUT_BYTES = 65536;
+
+// Tools are looked up from buildExamTools' result by name, never by position.
+const PYTHON_TOOL_NAME = "execute_python";
+const TS_TOOL_NAME = "execute_typescript";
+
+function probeNumpySympy(interpreter: string): string | null {
+  const r = spawnSync(interpreter, ["-c", PYTHON_PROBE_SNIPPET], { timeout: PYTHON_PROBE_TIMEOUT_MS, encoding: "utf8" });
+  if (!r.error && r.status === 0) return null;
+  if (r.error) return r.error.message;
+  const lastStderrLine = r.stderr.split(/\r?\n/).filter((line) => line.trim() !== "").pop();
+  return lastStderrLine?.trim() ?? `exited with code ${r.status}`;
+}
+
+const pythonLibsFailure = probeNumpySympy(PY);
+if (pythonLibsFailure !== null) {
+  console.warn(
+    `[tools.test.ts] Skipping execute_python tests: interpreter "${PY}" could not import numpy and sympy within ${PYTHON_PROBE_TIMEOUT_MS} ms (${pythonLibsFailure})`,
+  );
+}
 
 function textOf(res: { content: Array<{ type: string; text?: string }> }): string {
   return res.content.filter((c) => c.type === "text").map((c) => c.text ?? "").join("\n");
+}
+
+function buildToolsByName(ctx: ReturnType<typeof makeToolContext>): Record<string, AgentTool> {
+  return Object.fromEntries(buildExamTools(ctx).map((t): [string, AgentTool] => [t.name, t]));
 }
 
 beforeAll(async () => {
@@ -35,39 +75,30 @@ beforeAll(async () => {
     publicDir,
     questionFiles: [join(publicDir, "data.txt"), join(publicDir, "fig.png")],
     pythonInterpreter: PY,
-    limits: ProtectionLimitsSchema.parse({ perToolTimeoutMs: 1500, maxOutputBytes: 65536 }),
+    limits: ProtectionLimitsSchema.parse({ perToolTimeoutMs: 1500, maxOutputBytes: MAX_OUTPUT_BYTES }),
   });
-  const list = buildExamTools(ctx);
-  tools = Object.fromEntries(list.map((t) => [t.name, t]));
+  tools = buildToolsByName(ctx);
 });
 
 afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 describe("local tools: real execution", () => {
-  it("execute_python really runs and returns stdout + exit 0", async () => {
-    const res = await tools["execute_python"]!.execute("c1", { code: "print('py', 2+3)" });
-    expect(textOf(res)).toContain("py 5");
-    expect(textOf(res)).toContain("exit=0");
-    expect(res.isError).toBeUndefined();
-  });
-
-  it("execute_python can import the project compute libs (numpy/sympy)", async () => {
-    const res = await tools["execute_python"]!.execute("c1b", {
-      code: "import numpy, sympy\nx=sympy.symbols('x')\nprint('roots', sympy.solve(sympy.Eq(x**2-4,0), x))\nprint('numpy', numpy.__version__)",
-    });
-    expect(textOf(res)).toContain("roots");
-    expect(textOf(res)).toContain("numpy");
-    expect(res.isError).toBeUndefined();
-  });
-
   it("execute_typescript compiles with project tsc and runs in node", async () => {
-    const res = await tools["execute_typescript"]!.execute("c3", { code: "const x: number = 21 * 2;\nconsole.log('ts', x);" });
+    const ctx = makeToolContext({
+      workDir,
+      publicDir,
+      questionFiles: [],
+      pythonInterpreter: PY,
+      limits: ProtectionLimitsSchema.parse({ perToolTimeoutMs: TS_COMPILE_TOOL_TIMEOUT_MS, maxOutputBytes: MAX_OUTPUT_BYTES }),
+    });
+    const tsTool = buildToolsByName(ctx)[TS_TOOL_NAME]!;
+    const res = await tsTool.execute("c3", { code: "const x: number = 21 * 2;\nconsole.log('ts', x);" });
     expect(textOf(res)).toContain("ts 42");
     expect(textOf(res)).toContain("exit=0");
   });
 
   it("execute_typescript reports compile diagnostics", async () => {
-    const res = await tools["execute_typescript"]!.execute("c4", { code: "const x: number = 'nope';" });
+    const res = await tools[TS_TOOL_NAME]!.execute("c4", { code: "const x: number = 'nope';" });
     expect(res.isError).toBe(true);
     expect(textOf(res)).toContain("compile FAILED");
   });
@@ -77,7 +108,7 @@ describe("local tools: real execution", () => {
     mkdirSync(rel, { recursive: true });
     try {
       const ctx = makeToolContext({ workDir: rel, publicDir, questionFiles: [], pythonInterpreter: PY, limits: ProtectionLimitsSchema.parse({ perToolTimeoutMs: 120000 }) });
-      const [, tsTool] = buildExamTools(ctx);
+      const tsTool = buildToolsByName(ctx)[TS_TOOL_NAME]!;
       const res = await tsTool.execute("esm", { code: "export const mod = (n: number): number => n + 1;\nconsole.log('esm-ok', mod(41));" });
       expect(res.isError).toBeFalsy();
       expect(textOf(res)).toContain("esm-ok 42");
@@ -120,11 +151,37 @@ describe("local tools: real execution", () => {
     expect(textOf(res)).toContain("4x4");
     expect(statSync(join(publicDir, "fig.png")).size).toBe(before);
   });
+});
+
+describe.skipIf(pythonLibsFailure !== null)("local tools: execute_python (real interpreter, numpy/sympy)", () => {
+  it("execute_python really runs and returns stdout + exit 0", async () => {
+    const res = await tools[PYTHON_TOOL_NAME]!.execute("c1", { code: "print('py', 2+3)" });
+    expect(textOf(res)).toContain("py 5");
+    expect(textOf(res)).toContain("exit=0");
+    expect(res.isError).toBeUndefined();
+  });
+
+  it("execute_python can import the project compute libs (numpy/sympy)", async () => {
+    const ctx = makeToolContext({
+      workDir,
+      publicDir,
+      questionFiles: [],
+      pythonInterpreter: PY,
+      limits: ProtectionLimitsSchema.parse({ perToolTimeoutMs: NUMPY_SYMPY_TOOL_TIMEOUT_MS, maxOutputBytes: MAX_OUTPUT_BYTES }),
+    });
+    const py = buildToolsByName(ctx)[PYTHON_TOOL_NAME]!;
+    const res = await py.execute("c1b", {
+      code: "import numpy, sympy\nx=sympy.symbols('x')\nprint('roots', sympy.solve(sympy.Eq(x**2-4,0), x))\nprint('numpy', numpy.__version__)",
+    });
+    expect(textOf(res)).toContain("roots");
+    expect(textOf(res)).toContain("numpy");
+    expect(res.isError).toBeUndefined();
+  });
 
   it("strips harness API-key env vars from the subprocess", async () => {
     process.env.PI_EXAM_FAKE_API_KEY = "secret123";
     try {
-      const res = await tools["execute_python"]!.execute("c9", {
+      const res = await tools[PYTHON_TOOL_NAME]!.execute("c9", {
         code: "import os; print('KEY=' + str(os.environ.get('PI_EXAM_FAKE_API_KEY')))",
       });
       expect(textOf(res)).toContain("KEY=None");
@@ -140,7 +197,7 @@ describe("local tools: real execution", () => {
       `hb = ${JSON.stringify(hb)}\n` +
       "child = subprocess.Popen([sys.executable, '-c', \"import time\\nwhile True:\\n    open(hb,'a').write('x')\\n    time.sleep(0.03)\"])\n" +
       "time.sleep(30)\n";
-    const res = await tools["execute_python"]!.execute("c10", { code });
+    const res = await tools[PYTHON_TOOL_NAME]!.execute("c10", { code });
     expect(textOf(res)).toContain("timedOut=true");
     const size1 = existsSync(hb) ? statSync(hb).size : 0;
     await new Promise((r) => setTimeout(r, 500));
@@ -153,7 +210,7 @@ describe("local tools: real execution", () => {
     mkdirSync(rel, { recursive: true });
     try {
       const ctx = makeToolContext({ workDir: rel, publicDir, questionFiles: [], pythonInterpreter: PY, limits: ProtectionLimitsSchema.parse({ perToolTimeoutMs: 60000 }) });
-      const [py] = buildExamTools(ctx);
+      const py = buildToolsByName(ctx)[PYTHON_TOOL_NAME]!;
       const res = await py.execute("crel", { code: "print('relok', 6*7)" });
       expect(res.isError).toBeFalsy();
       expect(textOf(res)).toContain("exit=0");

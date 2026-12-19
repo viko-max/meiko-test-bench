@@ -8,7 +8,7 @@ Meiko Test-Bench 是一个基于 Pi 的多学科模型测评工具。它将题�
 
 ## 开始使用
 
-需要 Node.js 22.19 或更高版本。若使用 Python 答题工具，另需 Python 3.11 或更高版本。以下示例适用于 Windows PowerShell。
+支持的 Node 版本见 `package.json` 的 `engines` 字段，CI 在 Windows 上验证 Node 22 和 24。若使用 Python 答题工具，另需 Python 3.11 或更高版本。以下 npm 命令示例以 Windows PowerShell 为例。
 
 ```powershell
 npm ci
@@ -19,12 +19,25 @@ npm run demo
 
 要调用真实模型，首次配置时将 `configs/models.example.json` 复制到 `configs/models.json`，选好模型档案，再在进程环境中提供对应的 API Key。配置文件只存放环境变量名。真实测评以 `npm run tui -- --authorise-paid` 启动，随后在界面核对模型、模式、题量与预算再开始。
 
-使用 Python 工具前，创建项目内环境并安装依赖。
+使用 Python 工具前，先创建项目内虚拟环境，再用该环境的解释器安装依赖清单。测试套件也需要这份依赖清单。安装命令各平台一致，仅解释器子路径不同：
+
+```sh
+python -m venv pyenv/.venv
+```
+
+Windows PowerShell：
 
 ```powershell
-python -m venv pyenv/.venv
 pyenv/.venv/Scripts/python.exe -m pip install -r pyenv/requirements.txt
 ```
+
+macOS / Linux：
+
+```sh
+pyenv/.venv/bin/python -m pip install -r pyenv/requirements.txt
+```
+
+测评默认按平台选择解释器：Windows 为 `pyenv/.venv/Scripts/python.exe`，其他平台为 `pyenv/.venv/bin/python`，统一定义在 `src/config/defaults.ts`。
 
 ## 终端操作
 
@@ -49,6 +62,16 @@ pyenv/.venv/Scripts/python.exe -m pip install -r pyenv/requirements.txt
 
 吉祥物原帧为 640×640 透明 PNG。Kitty 支持的终端使用原帧，其他终端按可用空间使用 48 或 64 像素的真彩色半块。
 
+## 重评分
+
+规则判分升级后，已有运行里的旧成绩不会被自动改写。需要按新规则更新某次旧运行时，对它执行重评分：
+
+```powershell
+npx tsx scripts/regrade.ts --run-ids "<runId>" --mode without_tool --dataset datasets/demo
+```
+
+重评分只读取已归档的答卷和当前评分材料，不重新作答，也不调用模型。不带 `--write-grades` 时只生成新的报告文件，归档成绩保持不变；确认结果无误后再加 `--write-grades`，才会原地更新归档成绩。
+
 ## 贡献与验证
 
 欢迎参与贡献。提交流程见 [贡献指南](CONTRIBUTING.md)，开发约束见 [AGENTS.md](AGENTS.md)。
@@ -60,5 +83,7 @@ npm run build
 ```
 
 测试使用离线模型和本机 HTTP 测试服务。Windows 目录联接用例需要相应的本机权限。
+
+只有 `tests/tools.test.ts` 里真实执行 `execute_python` 的用例需要本机 Python（解释器须能导入 numpy 和 sympy），可用环境变量 `PI_EXAM_TEST_PYTHON` 指向特定解释器，缺省为 `python`。没有可用的解释器时，这些用例跳过并在测试输出中写明原因，其余用例照常运行。
 
 自有源码采用 [MIT](LICENSE) 许可，第三方和吉祥物素材许可见 [NOTICE](NOTICE.md)。

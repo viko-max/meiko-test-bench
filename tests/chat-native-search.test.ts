@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import { mkdirSync, mkdtempSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { AssistantMessageEventStream, fauxAssistantMessage } from "@earendil-works/pi-ai";
+import { tmp } from "./helpers/tmp.js";
+import { createAssistantMessageEventStream, fauxAssistantMessage, type SimpleStreamOptions } from "@earendil-works/pi-ai";
 import { ChatService } from "../src/service/chat-service.js";
 import { ChatConfigSchema } from "../src/shared/chat.js";
 import { ModelProfileSchema, ModelsConfigSchema } from "../src/shared/contracts.js";
@@ -116,8 +117,7 @@ describe("供应商原生网络搜索（星火）", () => {
         profileId: "spark", modelId: "spark-x2.6", nativeSearch: true, maxTotalTokens: 10000, maxOutputTokens: 128,
       });
       const registry = createRegistry(ModelsConfigSchema.parse({ version: "1", profiles: [ModelProfileSchema.parse(SPARK_PROFILE)] }));
-      mkdirSync(resolve(".work"), { recursive: true });
-      const root = mkdtempSync(resolve(".work", "chat-native-search-"));
+      const root = tmp("chat-native-search-");
       const service = new ChatService(join(root, "chats"));
       const session = service.create(config.maxTotalTokens);
       const authorization = {
@@ -128,10 +128,10 @@ describe("供应商原生网络搜索（星火）", () => {
 
       const message = fauxAssistantMessage("离线原生搜索");
       message.usage = { ...message.usage, input: 8, output: 4, totalTokens: 12 };
-      const stream = new AssistantMessageEventStream();
+      const stream = createAssistantMessageEventStream();
       stream.push({ type: "done", reason: "stop", message });
       stream.end(message);
-      let capturedOptions: { maxRetries?: number; signal?: AbortSignal; onPayload?: (payload: unknown, model: unknown) => unknown } | undefined;
+      let capturedOptions: SimpleStreamOptions | undefined;
       let capturedContext: { messages: ReadonlyArray<{ role: string; content: unknown }> } | undefined;
       let injected: Promise<unknown> | undefined;
       const spy = vi.spyOn(registry.models, "streamSimple").mockImplementation((model, context, options) => {
@@ -170,8 +170,7 @@ describe("供应商原生网络搜索（星火）", () => {
       const config = ChatConfigSchema.parse({
         profileId: "spark", modelId: "spark-x2.5", nativeSearch: true, maxTotalTokens: 10000, maxOutputTokens: 128,
       });
-      mkdirSync(resolve(".work"), { recursive: true });
-      const root = mkdtempSync(resolve(".work", "chat-native-search-"));
+      const root = tmp("chat-native-search-");
       const service = new ChatService(join(root, "chats"));
       const spy = vi.spyOn(registry.models, "streamSimple").mockImplementation(() => {
         throw new Error("不应发起真实请求");

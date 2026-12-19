@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import sharp from "sharp";
-import { createModels, fauxProvider, fauxAssistantMessage } from "@earendil-works/pi-ai";
+import { tmp } from "./helpers/tmp.js";
+import { createModels, fauxProvider, fauxAssistantMessage, type FauxModelDefinition } from "@earendil-works/pi-ai";
 import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
 import { ModelProfileSchema, ProtectionLimitsSchema } from "../src/shared/contracts.js";
 import { AdvisorConfigSchema, readAdvisorConfig, saveAdvisorConfig } from "../src/advisor/advisor-config.js";
@@ -19,8 +20,7 @@ const reanswerReply = JSON.stringify({ recommendation: "reanswer", reason: "中�
 
 // 镜像 judge-workflow / advisor-workflow 的离线夹具：faux 注册表 + runBatch + ExamTui。
 async function fauxFixture(options: { unknown?: boolean } = {}) {
-  mkdirSync(resolve(".work"), { recursive: true });
-  const root = mkdtempSync(resolve(".work", "advise-tui-"));
+  const root = tmp("advise-tui-");
   const datasetDir = join(root, "datasets", "demo");
   mkdirSync(join(datasetDir, "public"), { recursive: true }); mkdirSync(join(datasetDir, "scoring"));
   const png = await sharp({ create: { width: 8, height: 6, channels: 3, background: "#389acd" } }).png().toBuffer();
@@ -31,7 +31,7 @@ async function fauxFixture(options: { unknown?: boolean } = {}) {
     writeFileSync(join(datasetDir, "scoring", `${id}.json`), JSON.stringify({ questionId: id, questionVersion: "1", scoringVersion: "1", answerKind: "open", maxScore: 5,
       reference: "PRIVATE-REFERENCE", rubric: [{ points: 3, evidence: "PRIVATE-RUBRIC-ONE" }, { points: 2, evidence: "PRIVATE-RUBRIC-TWO" }] }));
   }
-  const model = (id: string) => ({ id, name: id, input: ["text", "image"], reasoning: false, contextWindow: 16384, maxTokens: 2048 });
+  const model = (id: string): FauxModelDefinition => ({ id, name: id, input: ["text", "image"], reasoning: false, contextWindow: 16384, maxTokens: 2048 });
   const answerProfile = ModelProfileSchema.parse({ id: "answer-profile", displayName: "离线作答", provider: "answer-hidden", api: "faux", baseUrl: "https://answer.invalid/v1", auth: { envVars: ["OFFLINE_ANSWER_KEY"] }, models: [model("candidate-hidden")], capability: { imageInput: "unverified" } });
   const advisorProfile = ModelProfileSchema.parse({ id: "advisor-profile", displayName: "离线参谋", provider: "advisor-test", api: "faux", baseUrl: "https://advisor.invalid/v1", auth: { envVars: ["OFFLINE_ADVISOR_KEY"] }, models: [model("advisor-model")], capability: { imageInput: "unverified" } });
   const answering = fauxProvider({ provider: "answer-hidden", models: [model("candidate-hidden")] });
@@ -75,8 +75,7 @@ afterEach(() => vi.restoreAllMocks());
 
 describe("决策参谋 TUI（/advise）", () => {
   it("演示离线分诊：目标→确认→运行→建议渲染；评分与队列不变，留痕在 advisories 而非 runs", async () => {
-    mkdirSync(resolve(".work"), { recursive: true });
-    const root = mkdtempSync(resolve(".work", "advise-tui-demo-"));
+    const root = tmp("advise-tui-demo-");
     const sourcePath = join("datasets", "demo");
     const registry = await createDemoRegistry(sourcePath, 0);
     const cfg = { datasetsRoot: "datasets", modelsConfigPath: join(root, "absent-models.json"), advisorConfigPath: join(root, "advisor.json"), advisoriesRoot: join(root, "advisories"),

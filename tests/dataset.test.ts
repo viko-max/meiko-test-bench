@@ -27,7 +27,7 @@ function scoring(id: string, max = 10, rubricPoints = 10): string {
     answerKind: "numeric_unit",
     maxScore: max,
     reference: "6 N",
-    rubric: [{ partLabel: "1", points: rubricPoints, acceptAlternatives: [] }],
+    rubric: [{ points: rubricPoints, acceptAlternatives: [] }],
     deterministicLocked: true,
   });
 }
@@ -60,6 +60,10 @@ beforeAll(async () => {
   // scoring maxScore mismatch
   writeFileSync(join(publicDir, "mm.md"), q("q-mm"));
   writeFileSync(join(scoringDir, "mm.json"), scoring("q-mm", 10, 7));
+
+  // single-choice reference that no option label matches (A9)
+  writeFileSync(join(publicDir, "ref.md"), `---\nid: q-ref\nversion: "1"\nsubject: math\nanswer_kind: single_choice\n---\n\n2+2=?\n\n- A. 3\n- B. 4\n- C. 5\n`);
+  writeFileSync(join(scoringDir, "ref.json"), JSON.stringify({ questionId: "q-ref", questionVersion: "1", scoringVersion: "1", answerKind: "single_choice", maxScore: 5, reference: "C.", deterministicLocked: true }));
 
   // unscored (no scoring file) -> warning only
   writeFileSync(join(publicDir, "uns.md"), q("q-uns"));
@@ -105,6 +109,12 @@ describe("dataset import + validation", () => {
   it("flags scoring point inconsistency", async () => {
     const res = await importDataset({ datasetId: "demo", publicDir, scoringDir });
     expect(entry(res, "q-mm").errors.some((m) => m.includes("!= maxScore"))).toBe(true);
+  });
+
+  it("flags a single-choice reference that is not an option label", async () => {
+    const res = await importDataset({ datasetId: "demo", publicDir, scoringDir });
+    const errors = entry(res, "q-ref").errors;
+    expect(errors.some((m) => m.includes("参考答案") && m.includes("C."))).toBe(true);
   });
 
   it("marks unscored as a warning, not an error", async () => {

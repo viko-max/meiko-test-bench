@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { mkdirSync, mkdtempSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import sharp from "sharp";
+import { tmp } from "./helpers/tmp.js";
 import { getCapabilities, setCapabilities, sliceByColumn, stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
 import { prepareMascotImage, rasterizeMascot, renderMascotDisplay, renderMascotImage, MASCOT_COLORWAYS } from "../src/tui/mascot.js";
 import { ExamTui } from "../src/tui/controller.js";
@@ -10,7 +10,7 @@ import { OPENING_DURATION_MS } from "../src/tui/opening.js";
 
 beforeAll(() => prepareMascotImage(), 20000);
 function fixture() {
-  mkdirSync(resolve(".work"), { recursive: true }); const root = mkdtempSync(resolve(".work", "mascot-resolution-"));
+  const root = tmp("mascot-resolution-");
   const tui = new ExamTui({ datasetsRoot: join(root, "datasets"), runsRoot: join(root, "runs"), workRoot: join(root, "work"), modelsConfigPath: "unused", toolsVersion: "v1", pythonInterpreter: "python" });
   return { tui, app: new ExamApp(tui) };
 }

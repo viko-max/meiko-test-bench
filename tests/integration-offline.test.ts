@@ -2,7 +2,7 @@ import { describe, it, expect, afterAll } from "vitest";
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fauxProvider, fauxAssistantMessage, createModels } from "@earendil-works/pi-ai";
+import { fauxProvider, fauxAssistantMessage, createModels, type Model } from "@earendil-works/pi-ai";
 import type { StreamFn } from "@earendil-works/pi-agent-core";
 import { importDataset } from "../src/dataset/import.js";
 import { buildSnapshot } from "../src/dataset/snapshot.js";
@@ -15,7 +15,7 @@ import { ProtectionLimitsSchema, PublicQuestionSchema, type AnswerMode, type Gra
 let root: string;
 afterAll(() => root && rmSync(root, { recursive: true, force: true }));
 
-function fauxStream(answer: string): { streamFn: StreamFn; model: ReturnType<ReturnType<typeof fauxProvider>["getModel"]> } {
+function fauxStream(answer: string): { streamFn: StreamFn; model: Model<string> } {
   const faux = fauxProvider();
   const models = createModels();
   models.setProvider(faux.provider);

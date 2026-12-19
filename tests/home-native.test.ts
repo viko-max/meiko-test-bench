@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { mkdirSync, mkdtempSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import sharp from "sharp";
+import { tmp } from "./helpers/tmp.js";
 import { stripTerminalSequences, visibleWidth, sliceByColumn } from "@earendil-works/pi-tui";
 import { prepareMascotImage, rasterizeMascot, renderMascotImage } from "../src/tui/mascot.js";
 import { ExamTui } from "../src/tui/controller.js";
@@ -43,8 +43,7 @@ describe("首页原生像素与命令区", () => {
   });
 
   it.each([[160, 50, 64], [136, 40, 64], [136, 28, 48], [80, 24, 0]])("%s×%s 收起菜单不留空白槽位，展开保持完整角色和标题", async (width, height, size) => {
-    mkdirSync(resolve(".work"), { recursive: true });
-    const root = mkdtempSync(resolve(".work", "home-native-"));
+    const root = tmp("home-native-");
     const tui = new ExamTui({ datasetsRoot: join(root, "datasets"), runsRoot: join(root, "runs"), workRoot: join(root, "work"), modelsConfigPath: "unused", toolsVersion: "v1", pythonInterpreter: "python", animation: false });
     const app = new ExamApp(tui);
     vi.spyOn(app as any, "termRows").mockReturnValue(height);

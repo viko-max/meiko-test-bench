@@ -21,7 +21,7 @@ import { join } from "node:path";
 import { writeGradeFile } from "../src/runner/archive.js";
 import { selectRegradeSources } from "../src/runner/regrade-source.js";
 import { importDataset } from "../src/dataset/import.js";
-import { gradeTrial, regradeApplicable } from "../src/grading/grade.js";
+import { INVALID_SCORING_PREFIX, gradeTrial, regradeApplicable } from "../src/grading/grade.js";
 import { buildModeReport, reportToMarkdown } from "../src/reporting/report.js";
 import type { AnswerMode } from "../src/shared/contracts.js";
 import type { Grade, PublicQuestion, ScoringSpec } from "../src/shared/contracts.js";
@@ -82,6 +82,7 @@ const writeGrades = process.argv.includes("--write-grades");
 const trials = [...chosen.values()].map((v) => v.trial);
 const grades: Grade[] = [];
 let skipped = 0;
+const invalidScoring: string[] = [];
 for (const { trial, dir, trialId } of chosen.values()) {
   const scoring = scorings.get(trial.questionId);
   // P1-C: only re-grade an archived answer whose question version matches the
@@ -103,7 +104,14 @@ for (const { trial, dir, trialId } of chosen.values()) {
     if (writeGrades) {
       writeGradeFile(runsRoot, dir, trialId, g.grade);
     }
+  } else if (g.skipped?.startsWith(INVALID_SCORING_PREFIX)) {
+    // A9: 评分材料校验失败的题单独列出并写明原因，其余题目照常评分。
+    invalidScoring.push(`${trial.questionId}: ${g.skipped.slice(INVALID_SCORING_PREFIX.length)}`);
   }
+}
+if (invalidScoring.length > 0) {
+  console.log(`SKIPPED (invalid scoring): ${invalidScoring.length} scoring spec(s) failed validation — not graded:`);
+  for (const s of invalidScoring) console.log(`  ${s}`);
 }
 
 const report = buildModeReport({ mode, trials, grades, questions, scorings, plannedMaxScore: plannedMax, plannedQuestionIds: [...questions.keys()] });

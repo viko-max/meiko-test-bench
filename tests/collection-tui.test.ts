@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { tmp } from "./helpers/tmp.js";
 import { createModels, fauxProvider, fauxAssistantMessage, fauxToolCall, type SimpleStreamOptions } from "@earendil-works/pi-ai";
 import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
 import { ModelProfileSchema } from "../src/shared/contracts.js";
@@ -19,7 +20,7 @@ const candidate = { question: { id: "q1", version: "1", subject: "math", answerK
   sourceId, evidence: [{ sourceId, quote: "计算 2+2。\nA. 3\nB. 4", location: "第一题" }], answerEvidence: [{ sourceId, quote: "参考答案：B\n原题分值：5", location: "答案表" }],
   scoring: { questionId: "q1", questionVersion: "1", scoringVersion: "1", answerKind: "single_choice", maxScore: 5, reference: "B", deterministicLocked: false } };
 function fixture() {
-  mkdirSync(resolve(".work"), { recursive: true }); const root = mkdtempSync(resolve(".work", "collection-tui-"));
+  const root = tmp("collection-tui-");
   const model = { id: "collector", name: "离线搜题模型", input: ["text"] as Array<"text">, contextWindow: 32768, maxTokens: 4096 };
   const profile = ModelProfileSchema.parse({ id: "collect", displayName: "离线接口", provider: "collection-test", api: "faux", baseUrl: "https://offline.example/v1", auth: { envVars: ["OFFLINE_COLLECTION_KEY"] }, models: [model] });
   const faux = fauxProvider({ provider: profile.provider, models: [model] }); const models = createModels(); models.setProvider(faux.provider);

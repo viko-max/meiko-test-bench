@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { gradeTrial, gradeIsStale } from "../src/grading/grade.js";
+import { OBJECTIVE_GRADER_VERSION } from "../src/grading/objective.js";
 import { scoringDigest } from "../src/grading/scoring.js";
 import { GradeSchema, PublicQuestionSchema, ScoringSpecSchema, TrialSchema, type ScoringSpec } from "../src/shared/contracts.js";
 
@@ -44,5 +45,17 @@ describe("P1-4 scoring-basis change forces re-grade (never use a stale score)", 
     const gNew = gradeTrial(trial, q, spec("2", "B"), "t").grade!;
     expect(gNew.rawScore).toBe(1);
     expect(gNew.scoringVersion).toBe("2");
+  });
+
+  it("grader version is objective-v4: a rule-grading change must bump it (and update this test) on purpose", () => {
+    expect(OBJECTIVE_GRADER_VERSION).toBe("objective-v4");
+    expect(OBJECTIVE_GRADER_VERSION.startsWith("objective-v")).toBe(true);
+  });
+
+  it("A9: an archived trial under an invalid reference skips with a reason (no throw)", () => {
+    const res = gradeTrial(trial, q, spec("3", "C."));
+    expect(res.grade).toBeUndefined();
+    expect(res.skipped).toMatch(/invalid scoring/);
+    expect(res.skipped).toContain("C.");
   });
 });

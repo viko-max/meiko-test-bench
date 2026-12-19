@@ -1,5 +1,5 @@
 {
-  "$comment": "Protection limits to prevent runaway cost/time. Values are defaults to be tuned after small trial runs (v0.2 §9). Over-limit MUST be flagged, never silently truncated into a normal answer sheet.",
+  "$comment": "Protection limits to prevent runaway cost/time. Values are defaults to be tuned after small trial runs (v0.2 §9). maxImagePixels is the total number of pixels (width x height), not an edge length. Over-limit MUST be flagged, never silently truncated into a normal answer sheet.",
   "version": "1",
   "request": {
     "maxRetries": 0,
@@ -14,6 +14,6 @@
   "perToolCall": {
     "timeoutMs": 60000,
     "maxOutputBytes": 262144,
-    "maxImagePixels": 4096
+    "maxImagePixels": 16777216
   }
 }

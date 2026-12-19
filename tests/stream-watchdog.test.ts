@@ -1,22 +1,23 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { tmp } from "./helpers/tmp.js";
 import { createServer } from "node:http";
-import { AssistantMessageEventStream, createModels, fauxAssistantMessage, fauxProvider, type Models, type SimpleStreamOptions } from "@earendil-works/pi-ai";
+import { AssistantMessageEventStream, createAssistantMessageEventStream, createModels, fauxAssistantMessage, fauxProvider, normalizeContext, type Models, type SimpleStreamOptions } from "@earendil-works/pi-ai";
 import { makeExamStreamFn, scheduledStreamFn } from "../src/providers/stream-fn.js";
 import { RequestScheduler } from "../src/runner/request-scheduler.js";
 import { ModelProfileSchema } from "../src/shared/contracts.js";
 import { runBatch } from "../src/runner/batch.js";
 
 const model = fauxProvider().getModel();
-const context = { messages: [] };
+const context = normalizeContext({ messages: [] });
 
 function setup() {
   const sources: AssistantMessageEventStream[] = [];
   const options: SimpleStreamOptions[] = [];
   const send = vi.fn((_m, _c, o) => {
     options.push(o);
-    const source = new AssistantMessageEventStream();
+    const source = createAssistantMessageEventStream();
     sources.push(source);
     return source;
   });
@@ -55,7 +56,7 @@ describe("流空闲看门狗", () => {
       if (!address || typeof address === "string") throw new Error("Local test server has no TCP address");
       const localModel = { ...model, api: "openai-completions" as const, provider: "offline-http", baseUrl: `http://127.0.0.1:${address.port}/v1` };
       const localModels = { streamSimple } as unknown as Models;
-      const stream = makeExamStreamFn(localModels, { timeoutMs: 500 })(localModel, { messages: [{ role: "user", content: "offline test", timestamp: Date.now() }] }, { apiKey: "offline-placeholder" }) as AssistantMessageEventStream;
+      const stream = makeExamStreamFn(localModels, { timeoutMs: 500 })(localModel, normalizeContext({ messages: [{ role: "user", content: "offline test", timestamp: Date.now() }] }), { apiKey: "offline-placeholder" }) as AssistantMessageEventStream;
       const events: string[] = [];
       const consume = (async () => {
         for await (const event of stream) events.push(event.type);
@@ -192,9 +193,7 @@ describe("流空闲看门狗", () => {
 
   it("真实 Agent 与存档流程将挂起标为 outcome_unknown，续跑零新增请求", async () => {
     vi.useRealTimers();
-    const base = resolve(".work");
-    mkdirSync(base, { recursive: true });
-    const root = mkdtempSync(join(base, "stream-verification-"));
+    const root = tmp("stream-verification-");
     mkdirSync(join(root, "public"));
     mkdirSync(join(root, "scoring"));
     writeFileSync(join(root, "public", "q.md"), '---\nid: q\nversion: "1"\nsubject: math\nanswer_kind: single_choice\n---\n\n2+2=? A.3 B.4\n');
@@ -204,7 +203,7 @@ describe("流空闲看门狗", () => {
     let signal: AbortSignal | undefined;
     const send = vi.spyOn(models, "streamSimple").mockImplementation((_m, _c, options) => {
       signal = options!.signal;
-      const source = new AssistantMessageEventStream();
+      const source = createAssistantMessageEventStream();
       source.push({ type: "start", partial: fauxAssistantMessage("") });
       return source;
     });

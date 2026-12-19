@@ -63,3 +63,99 @@ describe("R1-1 numeric: candidate/comparison split + ambiguity", () => {
     pending("\\boxed{\\frac{12}{2} N}");
   });
 });
+
+describe("R2-A1 numeric: notation normalization keeps ambiguity in review, never a wrong verdict", () => {
+  const specRef = (reference: string, units: string[] = []) =>
+    ScoringSpecSchema.parse({
+      questionId: "q",
+      questionVersion: "1",
+      scoringVersion: "1",
+      answerKind: "numeric_unit",
+      maxScore: 5,
+      reference,
+      tolerance: 0.01,
+      units,
+      deterministicLocked: true,
+    });
+
+  it("thousands separators and unicode minus signs normalize before extraction", () => {
+    // Regression guards: the plain forms still grade as before.
+    expect(gradeNumericUnit(specRef("1234 m", ["m"]), "The final answer is 1234 m").judgement).toBe("correct");
+    expect(gradeNumericUnit(specRef("-3.5 m", ["m"]), "最终答案：-3.5 m").judgement).toBe("correct");
+    // U+2212 minus sign keeps the sign; thousands separators disappear.
+    expect(gradeNumericUnit(specRef("-3.5 m", ["m"]), "The final answer is −3.5 m").judgement).toBe("correct");
+    expect(gradeNumericUnit(specRef("1234 m", ["m"]), "The final answer is 1,234 m").judgement).toBe("correct");
+  });
+
+  it("scientific notation (×10ⁿ / ·10ⁿ, superscripts) converts; evidence quotes the original text", () => {
+    const r = gradeNumericUnit(specRef("300000"), "final answer: 3×10⁵");
+    expect(r.judgement).toBe("correct");
+    expect(r.evidence).toContain("3×10⁵"); // the model's original text, not the normalized 3e5
+    expect(gradeNumericUnit(specRef("0.0015"), "final answer: 1.5·10⁻³").judgement).toBe("correct");
+  });
+
+  it("a written fraction never gets a numeric verdict -> pending with a reason", () => {
+    const r = gradeNumericUnit(specRef("0.5"), "final answer: 1/2");
+    expect(r.judgement).toBe("pending");
+    expect(r.reviewStatus).toBe("pending_human_review");
+    expect(r.evidence).toMatch(/fraction/);
+  });
+
+  it("an ambiguous comma (decimal or list?) -> pending, never incorrect", () => {
+    const r = gradeNumericUnit(specRef("5.5"), "The final answer is 5,5");
+    expect(r.judgement).toBe("pending");
+    expect(r.reviewStatus).toBe("pending_human_review");
+  });
+
+  it("an unparseable final expression -> pending ('final answer is not a plain number')", () => {
+    const r = gradeNumericUnit(specRef("1.41"), "The area is 2 m. The final answer is \\sqrt{2} m");
+    expect(r.judgement).toBe("pending");
+    expect(r.reviewStatus).toBe("pending_human_review");
+    expect(r.evidence).toContain("not a plain number");
+  });
+
+  it("prose merely containing 答案 does not change weaker-anchor grading", () => {
+    expect(gradeNumericUnit(specRef("6 N", ["N"]), "答案见上文。因此 F = 6 N").judgement).toBe("correct");
+  });
+
+  it("an unparseable expression is ignored once a strong candidate exists ($-wrapped \\boxed or a plain final)", () => {
+    expect(gradeNumericUnit(specRef("6 N", ["N"]), "The answer is $\\boxed{6 N}$").judgement).toBe("correct");
+    expect(gradeNumericUnit(specRef("2"), "The answer is $x = 2$. The final answer is 2.").judgement).toBe("correct");
+    expect(gradeNumericUnit(specRef("2"), "The final answer is $\\boxed{2}$. ").judgement).toBe("correct");
+  });
+
+  it("markdown emphasis between marker and value does not hide an unparseable expression", () => {
+    const r = gradeNumericUnit(specRef("300000000"), "**Final answer:** $v = 3\\times10^{8}\\ \\mathrm{m/s}$");
+    expect(r.judgement).toBe("pending");
+    expect(r.reviewStatus).toBe("pending_human_review");
+    expect(r.evidence).toContain("3\\times10^{8}");
+  });
+
+  it("evidence for an unparseable final expression quotes only its sentence", () => {
+    const r = gradeNumericUnit(specRef("6 N", ["N"]), "The answer is $x$. Using F = ma we get 6 N.");
+    expect(r.judgement).toBe("pending");
+    expect(r.reviewStatus).toBe("pending_human_review");
+    expect(r.evidence).toContain("not a plain number");
+    expect(r.evidence).not.toContain("Using F = ma");
+    expect(gradeNumericUnit(specRef("0.5"), "The answer is $\\frac{1}{2}$").judgement).toBe("pending");
+  });
+
+  it("a written range after the graded value -> pending with a reason, never incorrect", () => {
+    for (const answer of ["The final answer is 5–7 N", "The final answer is 5-7 N", "The final answer is 6~7 N"]) {
+      const r = gradeNumericUnit(specRef("6 N", ["N"]), answer);
+      expect(r.judgement, `"${answer}"`).toBe("pending");
+      expect(r.reviewStatus, `"${answer}"`).toBe("pending_human_review");
+      expect(r.evidence, `"${answer}"`).toContain("written range");
+    }
+  });
+
+  it("a hyphen inside a unit does not trigger the written-range gate", () => {
+    // kg-m 不在单位表里，该形状今天的结论就是 pending（单位无法识别）；
+    // 这里固定的是：区间闸门没有因单位内的连字符触发（证据里不出现 range）。
+    const r = gradeNumericUnit(specRef("6 kg-m", ["kg-m"]), "The final answer is 6 kg-m");
+    expect(r.judgement).toBe("pending");
+    expect(r.reviewStatus).toBe("pending_human_review");
+    expect(r.evidence).toContain("not recognized");
+    expect(r.evidence).not.toContain("written range");
+  });
+});

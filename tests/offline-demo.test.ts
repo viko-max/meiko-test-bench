@@ -1,5 +1,6 @@
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { tmp } from "./helpers/tmp.js";
 import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
 import { expect, it, vi } from "vitest";
 import { createDemoRegistry } from "../src/providers/offline-demo.js";
@@ -9,8 +10,7 @@ import { ExamTui } from "../src/tui/controller.js";
 import { prepareMascotImage } from "../src/tui/mascot.js";
 
 it("能在超过 260 字符的绝对路径中验证随题原图", async () => {
-  mkdirSync(".work", { recursive: true });
-  const root = mkdtempSync(resolve(".work", "demo-long-path-"));
+  const root = tmp("demo-long-path-");
   const publicDir = join(root, "nested-import-".repeat(9), "attachment-source-".repeat(8));
   mkdirSync(join(publicDir, "figures"), { recursive: true });
   const source = join("datasets", "demo", "public");
@@ -24,8 +24,7 @@ it("能在超过 260 字符的绝对路径中验证随题原图", async () => {
 });
 
 it("从随附题包导入、查看原图、双模式作答、人工复核并从历史续跑", async () => {
-  mkdirSync(".work", { recursive: true });
-  const root = mkdtempSync(resolve(".work", "demo-acceptance-"));
+  const root = tmp("demo-acceptance-");
   const sourcePath = join("datasets", "demo");
   const registry = await createDemoRegistry(sourcePath, 0);
   const datasetsRoot = join(root, "datasets");

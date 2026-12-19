@@ -10,6 +10,7 @@ import sharp from "sharp";
 import { loadModelsConfig, resolveApiKeyFromEnv } from "./providers/models-config.js";
 import { createRegistry, resolveModel } from "./providers/pi-adapter.js";
 import { probeModel } from "./providers/probe.js";
+import { PROJECT_DEFAULTS } from "./config/defaults.js";
 
 function argValue(flag: string): string | undefined {
   const i = process.argv.indexOf(flag);
@@ -33,7 +34,7 @@ async function main(): Promise<number> {
   }
 
   const [profileId, modelId] = scope.split(":");
-  const config = loadModelsConfig("configs/models.json");
+  const config = loadModelsConfig(PROJECT_DEFAULTS.modelsConfigPath);
   const registry = createRegistry(config);
   const profile = registry.profilesById.get(profileId!);
   if (!profile) {

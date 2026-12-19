@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { createServer } from "node:http";
-import { mkdirSync, mkdtempSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
+import { tmp } from "./helpers/tmp.js";
 import { ChatService } from "../src/service/chat-service.js";
 import { ChatConfigSchema } from "../src/shared/chat.js";
 import { ModelsConfigSchema } from "../src/shared/contracts.js";
@@ -28,7 +28,7 @@ describe("聊天的真实 SDK 本地接口集成", () => {
     vi.stubEnv("OFFLINE_CHAT_HTTP_KEY", "local-transport-fixture-only");
     try {
       const address = server.address(); if (!address || typeof address === "string") throw new Error("Missing test server port");
-      mkdirSync(resolve(".work"), { recursive: true }); const root = mkdtempSync(resolve(".work", "chat-http-"));
+      const root = tmp("chat-http-");
       const registry = createRegistry(ModelsConfigSchema.parse({ version: "1", profiles: [{ id: "local-chat", provider: "local-chat", displayName: "本地传输验证", api: "openai-completions", baseUrl: `http://127.0.0.1:${address.port}/v1`, auth: { envVars: ["OFFLINE_CHAT_HTTP_KEY"] }, models: [{ id: "local-text", name: "Local text", input: ["text"], contextWindow: 32768, maxTokens: 4096 }] }] }));
       const config = ChatConfigSchema.parse({ profileId: "local-chat", modelId: "local-text", maxOutputTokens: 128, maxTotalTokens: 10000, requestTimeoutMs: 5000 });
       const service = new ChatService(join(root, "chats")), session = service.create(config.maxTotalTokens);
