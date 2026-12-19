@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { tmp } from "./helpers/tmp.js";
 import { createModels, fauxAssistantMessage, fauxProvider, fauxToolCall } from "@earendil-works/pi-ai";
 import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
 import { ModelProfileSchema } from "../src/shared/contracts.js";
@@ -11,8 +12,7 @@ import { prepareMascotImage } from "../src/tui/mascot.js";
 describe("用户通过 TUI 完成整次测评", () => {
   it("导入、核对、入库、双模式、真实工具、指标、复核与续跑均由界面入口串联", async () => {
     await prepareMascotImage();
-    mkdirSync(resolve(".work"), { recursive: true });
-    const root = mkdtempSync(resolve(".work", "tui-journey-"));
+    const root = tmp("tui-journey-");
     const source = join(root, "source.json"), datasetsRoot = join(root, "datasets");
     // 这些材料与模型响应仅验证程序行为；公开题面不包含私有评分标记。
     writeFileSync(source, JSON.stringify({ questions: [

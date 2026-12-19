@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { tmp } from "./helpers/tmp.js";
 import { createServer } from "node:http";
 import { AssistantMessageEventStream, createAssistantMessageEventStream, createModels, fauxAssistantMessage, fauxProvider, normalizeContext, type Models, type SimpleStreamOptions } from "@earendil-works/pi-ai";
 import { makeExamStreamFn, scheduledStreamFn } from "../src/providers/stream-fn.js";
@@ -192,9 +193,7 @@ describe("流空闲看门狗", () => {
 
   it("真实 Agent 与存档流程将挂起标为 outcome_unknown，续跑零新增请求", async () => {
     vi.useRealTimers();
-    const base = resolve(".work");
-    mkdirSync(base, { recursive: true });
-    const root = mkdtempSync(join(base, "stream-verification-"));
+    const root = tmp("stream-verification-");
     mkdirSync(join(root, "public"));
     mkdirSync(join(root, "scoring"));
     writeFileSync(join(root, "public", "q.md"), '---\nid: q\nversion: "1"\nsubject: math\nanswer_kind: single_choice\n---\n\n2+2=? A.3 B.4\n');

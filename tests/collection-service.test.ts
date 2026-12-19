@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync, existsSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { join } from "node:path";
+import { tmp } from "./helpers/tmp.js";
 import { createModels, fauxProvider, fauxAssistantMessage, fauxToolCall, type FauxResponseStep, type JsonObject, type SimpleStreamOptions, type AssistantMessageEventStream } from "@earendil-works/pi-ai";
 import { ModelProfileSchema } from "../src/shared/contracts.js";
 import { CollectionService } from "../src/service/collection-service.js";
@@ -24,7 +25,7 @@ const candidate = (): CollectionCandidateInput => ({
 });
 const call = (name: string, args: JsonObject) => fauxAssistantMessage(fauxToolCall(name, args));
 function fixture(overrides: Record<string, number> = {}, fetchOverride?: typeof fetch) {
-  mkdirSync(resolve(".work"), { recursive: true }); const root = mkdtempSync(resolve(".work", "collection-service-"));
+  const root = tmp("collection-service-");
   const faux = fauxProvider({ provider: "collect-test", models: [{ id: "collector", contextWindow: 32768, maxTokens: 4096 }] });
   const models = createModels(); models.setProvider(faux.provider);
   const profile = ModelProfileSchema.parse({ id: "collect", provider: "collect-test", displayName: "Offline collector", api: "faux", baseUrl: "https://offline.example/v1", auth: { envVars: ["OFFLINE_COLLECTION_KEY"] }, models: [{ id: "collector", name: "Collector", contextWindow: 32768, maxTokens: 4096 }] });

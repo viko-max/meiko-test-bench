@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync, existsSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { mkdirSync, readFileSync, readdirSync, writeFileSync, existsSync } from "node:fs";
+import { join } from "node:path";
 import sharp from "sharp";
+import { tmp } from "./helpers/tmp.js";
 import { createModels, fauxProvider, fauxAssistantMessage, type SimpleStreamOptions } from "@earendil-works/pi-ai";
 import { ModelProfileSchema, ProtectionLimitsSchema } from "../src/shared/contracts.js";
 import { AdvisorConfigSchema } from "../src/advisor/advisor-config.js";
@@ -14,7 +15,7 @@ const triageReply = (ids: string[]) => JSON.stringify({ items: ids.map((trialId,
 const reanswerReply = JSON.stringify({ recommendation: "reanswer", reason: "中断原因明确，建议补答", evidence: "Execution status: outcome_unknown" });
 
 async function fixture(options: { unknown?: boolean } = {}) {
-  mkdirSync(resolve(".work"), { recursive: true }); const root = mkdtempSync(resolve(".work", "advisor-workflow-"));
+  const root = tmp("advisor-workflow-");
   const datasetDir = join(root, "datasets", "demo"); mkdirSync(join(datasetDir, "public"), { recursive: true }); mkdirSync(join(datasetDir, "scoring"));
   const png = await sharp({ create: { width: 8, height: 6, channels: 3, background: "#389acd" } }).png().toBuffer();
   writeFileSync(join(datasetDir, "public", "figure.png"), png);

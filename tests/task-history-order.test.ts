@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { tmp } from "./helpers/tmp.js";
 import { TaskControlService } from "../src/service/task-service.js";
 
 function fixture() {
-  mkdirSync(resolve(".work"), { recursive: true });
-  const root = mkdtempSync(resolve(".work", "task-history-order-"));
+  const root = tmp("task-history-order-");
   const add = (id: string, metadata?: unknown) => {
     const dir = join(root, id);
     mkdirSync(join(dir, "trials"), { recursive: true });

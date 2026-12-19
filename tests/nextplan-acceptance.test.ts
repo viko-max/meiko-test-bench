@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { tmp } from "./helpers/tmp.js";
 import { createModels, fauxAssistantMessage, fauxProvider } from "@earendil-works/pi-ai";
 import { ModelProfileSchema } from "../src/shared/contracts.js";
 import { ImportService } from "../src/import/import-service.js";
@@ -47,8 +48,7 @@ function makeRegistry(): { registry: Registry; callCount: () => number } {
 }
 
 async function setupMixed(): Promise<{ datasetsRoot: string; datasetDir: string; runsRoot: string; workRoot: string }> {
-  mkdirSync(resolve(".work"), { recursive: true });
-  root = mkdtempSync(resolve(".work", "nextplan-acceptance-"));
+  root = tmp("nextplan-acceptance-");
   const datasetsRoot = join(root, "datasets");
   mkdirSync(datasetsRoot, { recursive: true });
   const srcDir = join(root, "src");

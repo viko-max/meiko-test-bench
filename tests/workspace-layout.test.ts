@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { mkdirSync, mkdtempSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
+import { tmp } from "./helpers/tmp.js";
 import { sliceByColumn, stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
 import { ExamTui } from "../src/tui/controller.js";
 import { ExamApp } from "../src/tui/app.js";
@@ -10,8 +10,7 @@ beforeAll(() => prepareMascotImage(), 20000);
 
 describe("功能页共享布局", () => {
   it.each(["bank", "tasks", "settings"] as const)("%s 收起候选项释放正文空间，展开仍在输入栏下方", async (page) => {
-    mkdirSync(resolve(".work"), { recursive: true });
-    const root = mkdtempSync(resolve(".work", "workspace-layout-"));
+    const root = tmp("workspace-layout-");
     const tui = new ExamTui({ datasetsRoot: join(root, "datasets"), runsRoot: join(root, "runs"), workRoot: join(root, "work"), modelsConfigPath: "unused", toolsVersion: "v1", pythonInterpreter: "python", animation: false });
     const app = new ExamApp(tui);
     let height = 28;

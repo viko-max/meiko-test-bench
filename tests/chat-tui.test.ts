@@ -1,6 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { existsSync, mkdirSync, mkdtempSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { tmp } from "./helpers/tmp.js";
 import { createModels, fauxProvider, fauxAssistantMessage } from "@earendil-works/pi-ai";
 import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
 import { ExamApp } from "../src/tui/app.js";
@@ -11,7 +12,7 @@ import { prepareMascotImage } from "../src/tui/mascot.js";
 beforeAll(prepareMascotImage, 20000);
 afterEach(() => vi.restoreAllMocks());
 function fixture() {
-  mkdirSync(resolve(".work"), { recursive: true }); const root = mkdtempSync(resolve(".work", "chat-tui-"));
+  const root = tmp("chat-tui-");
   const faux = fauxProvider({ provider: "chat-ui", models: ["model-a", "model-b"].map((id) => ({ id, reasoning: true, maxTokens: 4096, contextWindow: 32768 })) });
   const models = createModels(); models.setProvider(faux.provider);
   const profile = ModelProfileSchema.parse({ id: "chat-ui", provider: "chat-ui", displayName: "离线聊天验证", api: "faux", baseUrl: "https://offline.example/v1", auth: { envVars: ["OFFLINE_CHAT_UI_KEY"] },

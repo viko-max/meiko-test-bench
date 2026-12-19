@@ -1,7 +1,8 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, symlinkSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { existsSync, mkdirSync, readFileSync, writeFileSync, symlinkSync } from "node:fs";
+import { join } from "node:path";
 import sharp from "sharp";
+import { tmp } from "./helpers/tmp.js";
 import { fauxProvider, fauxAssistantMessage, createModels } from "@earendil-works/pi-ai";
 import { ImportService, parseMarkdownSource, parseJsonSource } from "../src/import/import-service.js";
 import { importDataset } from "../src/dataset/import.js";
@@ -16,10 +17,9 @@ import { prepareMascotImage } from "../src/tui/mascot.js";
 
 beforeAll(async () => prepareMascotImage());
 
-// 所有验证材料保留在项目 .work 下，不删除文件，不修改正式题库。
+// 验证材料存放在系统临时目录并在用例结束后清理，不修改正式题库。
 function setup() {
-  mkdirSync(resolve(".work"), { recursive: true });
-  const root = mkdtempSync(resolve(".work", "import-repairs-"));
+  const root = tmp("import-repairs-");
   const source = join(root, "source");
   mkdirSync(source);
   const datasets = join(root, "datasets");

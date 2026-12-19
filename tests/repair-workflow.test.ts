@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, symlinkSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { mkdirSync, readFileSync, readdirSync, renameSync, symlinkSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { tmp } from "./helpers/tmp.js";
 import sharp from "sharp";
 import { createModels, fauxAssistantMessage, fauxProvider } from "@earendil-works/pi-ai";
 import { ModelProfileSchema, PublicQuestionSchema, type Grade, type Trial } from "../src/shared/contracts.js";
@@ -10,11 +11,9 @@ import { importDataset } from "../src/dataset/import.js";
 import { readJsonl } from "../src/shared/json.js";
 import * as attachmentPaths from "../src/tools/paths.js";
 
-// 验证产物仅在 .work 内创建，保留供核对，不删除用户文件或测试目录。
+// 验证产物在系统临时目录创建并在用例结束后清理，不删除用户文件或测试目录。
 function workspace(): string {
-  const base = resolve(".work");
-  mkdirSync(base, { recursive: true });
-  return mkdtempSync(join(base, "repair-verification-"));
+  return tmp("repair-verification-");
 }
 
 function setup() {

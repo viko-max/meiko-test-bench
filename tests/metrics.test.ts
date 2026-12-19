@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createServer } from "node:http";
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { tmp } from "./helpers/tmp.js";
 import { AssistantMessageEventStream, createAssistantMessageEventStream, createModels, fauxAssistantMessage, fauxProvider, fauxToolCall, normalizeContext, Type, type Models, type SimpleStreamOptions } from "@earendil-works/pi-ai";
 import { RequestMetricsCollector, applyNativeUsage } from "../src/runner/request-metrics.js";
 import { emptyUsage, RequestMetricsSchema, summarizeRequests, type RequestMetrics } from "../src/shared/metrics.js";
@@ -33,8 +34,7 @@ async function drain(stream: AssistantMessageEventStream) {
 afterEach(() => vi.restoreAllMocks());
 
 function singleTrialFixture() {
-  mkdirSync(resolve(".work"), { recursive: true });
-  const root = mkdtempSync(resolve(".work", "metrics-verification-"));
+  const root = tmp("metrics-verification-");
   const faux = fauxProvider();
   const models = createModels();
   models.setProvider(faux.provider);
@@ -222,8 +222,7 @@ describe("真实 Pi 流的旁路采集", () => {
 });
 
 it("并发两模式经过真实 Agent/存档/报告/TUI；续跑不新增模型请求", async () => {
-  mkdirSync(resolve(".work"), { recursive: true });
-  const root = mkdtempSync(resolve(".work", "metrics-verification-"));
+  const root = tmp("metrics-verification-");
   const datasetDir = join(root, "datasets", "demo");
   mkdirSync(join(datasetDir, "public"), { recursive: true });
   mkdirSync(join(datasetDir, "scoring"));

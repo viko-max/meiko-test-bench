@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { tmp } from "./helpers/tmp.js";
 import { createAssistantMessageEventStream, createModels, fauxProvider, fauxAssistantMessage, fauxToolCall, normalizeContext, type SimpleStreamOptions } from "@earendil-works/pi-ai";
 import { ChatService } from "../src/service/chat-service.js";
 import { ChatConfigSchema, type ChatConfig, type ChatSession } from "../src/shared/chat.js";
@@ -14,7 +15,7 @@ function reply(text: string) {
   return fauxAssistantMessage(text);
 }
 function fixture(patch: Partial<ChatConfig> = {}, contextWindow = 32768, tokensPerSecond?: number) {
-  mkdirSync(resolve(".work"), { recursive: true }); const root = mkdtempSync(resolve(".work", "chat-service-"));
+  const root = tmp("chat-service-");
   const faux = fauxProvider({ provider: "chat-test", tokensPerSecond, models: [{ id: "text-a", contextWindow, maxTokens: 4096, reasoning: true }, { id: "text-b", contextWindow, maxTokens: 4096, reasoning: true }] });
   const models = createModels(); models.setProvider(faux.provider);
   const profile = ModelProfileSchema.parse({ id: "chat-test", provider: "chat-test", displayName: "离线对话提供方", api: "faux", baseUrl: "https://offline.example/v1", auth: { envVars: ["OFFLINE_CHAT_SERVICE_KEY"] },

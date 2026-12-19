@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { createServer } from "node:http";
 import { once } from "node:events";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { tmp } from "./helpers/tmp.js";
 import { createModels, fauxAssistantMessage, fauxProvider, fauxToolCall, type FauxResponseStep, type JsonObject } from "@earendil-works/pi-ai";
 import { AnySearchClient } from "../src/providers/anysearch.js";
 import { CollectionService } from "../src/service/collection-service.js";
@@ -32,7 +33,7 @@ const candidate = (i: number) => {
 };
 
 function fixture(fetcher?: typeof fetch) {
-  mkdirSync(resolve(".work"), { recursive: true }); const root = mkdtempSync(resolve(".work", "collection-workflow-"));
+  const root = tmp("collection-workflow-");
   const model = { id: "collector", name: "Offline collector", contextWindow: 32768, maxTokens: 2048 };
   const faux = fauxProvider({ provider: "workflow-test", models: [model] }), models = createModels(); models.setProvider(faux.provider);
   const profile = ModelProfileSchema.parse({ id: "collector", displayName: "Offline", provider: "workflow-test", api: "faux", baseUrl: "https://offline.example/v1", auth: { envVars: ["OFFLINE_TEST_KEY"] }, models: [model] });
