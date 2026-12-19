@@ -1,7 +1,7 @@
-import { describe, it, expect, afterAll } from "vitest";
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { describe, it, expect } from "vitest";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { tmp } from "./helpers/tmp.js";
 import { fauxProvider, fauxAssistantMessage, createModels } from "@earendil-works/pi-ai";
 import { ModelProfileSchema } from "../src/shared/contracts.js";
 import { ExamTui } from "../src/tui/controller.js";
@@ -9,10 +9,9 @@ import { TaskControlService } from "../src/service/task-service.js";
 import type { Registry } from "../src/providers/pi-adapter.js";
 
 let root: string;
-afterAll(() => root && rmSync(root, { recursive: true, force: true }));
 
 function setup(): { datasetsRoot: string; modelsConfigPath: string; registry: Registry; faux: ReturnType<typeof fauxProvider> } {
-  root = mkdtempSync(join(tmpdir(), "pi-tui-"));
+  root = tmp("pi-tui-");
   const datasetsRoot = join(root, "datasets");
   const dsDir = join(datasetsRoot, "demo");
   mkdirSync(join(dsDir, "public"), { recursive: true });

@@ -10,8 +10,9 @@ import sharp from "sharp";
 import type { AgentTool } from "@earendil-works/pi-agent-core";
 import { DEFAULT_MAX_IMAGE_PIXELS } from "../src/shared/contracts.js";
 import { loadLimits } from "../src/config/limits.js";
-import { makeToolContext, buildExamTools } from "../src/tools/index.js";
+import { makeToolContext } from "../src/tools/index.js";
 import { tmp } from "./helpers/tmp.js";
+import { textOf, buildToolsByName } from "./helpers/tools.js";
 
 // 随仓库分发的限制配置：默认配置的像素上限在 perToolCall 下，两个模板在 limits 下。
 const DEFAULT_LIMITS_FILE = "../configs/limits.json";
@@ -43,16 +44,8 @@ function readJson(relative: string): LimitsJsonShape {
   return JSON.parse(readFileSync(repoFile(relative), "utf8")) as LimitsJsonShape;
 }
 
-function textOf(res: { content: Array<{ type: string; text?: string }> }): string {
-  return res.content.filter((c) => c.type === "text").map((c) => c.text ?? "").join("\n");
-}
-
 async function makePng(path: string, w: number, h: number): Promise<void> {
   await sharp({ create: { width: w, height: h, channels: 3, background: { r: 12, g: 34, b: 56 } } }).png().toFile(path);
-}
-
-function buildToolsByName(ctx: ReturnType<typeof makeToolContext>): Record<string, AgentTool> {
-  return Object.fromEntries(buildExamTools(ctx).map((t): [string, AgentTool] => [t.name, t]));
 }
 
 /** 用随仓库分发的默认限制配置在给定目录上构建工具，返回按名索引的工具表。 */

@@ -1,15 +1,12 @@
-import { describe, it, expect, afterAll } from "vitest";
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { describe, it, expect } from "vitest";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { tmp } from "./helpers/tmp.js";
 import { fauxProvider, fauxAssistantMessage, createModels } from "@earendil-works/pi-ai";
 import { ModelProfileSchema } from "../src/shared/contracts.js";
 import { TaskControlService } from "../src/service/task-service.js";
 import { ReviewService } from "../src/service/review-service.js";
 import type { Registry } from "../src/providers/pi-adapter.js";
-
-let root: string;
-afterAll(() => root && rmSync(root, { recursive: true, force: true }));
 
 function scriptedRegistry(): { registry: Registry; setResponses: (r: string[]) => void } {
   const faux = fauxProvider();
@@ -25,7 +22,7 @@ function scriptedRegistry(): { registry: Registry; setResponses: (r: string[]) =
 
 describe("REV-1 human review wiring (confirm / model-prelim / persist / rebuild)", () => {
   it("queue -> model prelim (not counted) -> human confirm (counted) -> survives restart", async () => {
-    root = mkdtempSync(join(tmpdir(), "pi-rev-"));
+    const root = tmp("pi-rev-");
     const publicDir = join(root, "public");
     const scoringDir = join(root, "scoring");
     mkdirSync(publicDir, { recursive: true });
@@ -75,7 +72,7 @@ describe("REV-1 human review wiring (confirm / model-prelim / persist / rebuild)
   });
 
   it("P1-6: an out-of-range human score is rejected (not silently clamped)", async () => {
-    root = mkdtempSync(join(tmpdir(), "pi-rev-"));
+    const root = tmp("pi-rev-");
     const publicDir = join(root, "public");
     const scoringDir = join(root, "scoring");
     mkdirSync(publicDir, { recursive: true });
@@ -94,7 +91,7 @@ describe("REV-1 human review wiring (confirm / model-prelim / persist / rebuild)
   });
 
   it("P1-6: a human_confirmed grade whose scoring basis went stale re-enters the queue", async () => {
-    root = mkdtempSync(join(tmpdir(), "pi-rev-"));
+    const root = tmp("pi-rev-");
     const publicDir = join(root, "public");
     const scoringDir = join(root, "scoring");
     mkdirSync(publicDir, { recursive: true });

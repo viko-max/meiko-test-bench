@@ -1,7 +1,7 @@
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { describe, it, expect, beforeAll } from "vitest";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { tmp } from "./helpers/tmp.js";
 import sharp from "sharp";
 import { importDataset } from "../src/dataset/import.js";
 import { buildSnapshot } from "../src/dataset/snapshot.js";
@@ -33,7 +33,7 @@ function scoring(id: string, max = 10, rubricPoints = 10): string {
 }
 
 beforeAll(async () => {
-  root = mkdtempSync(join(tmpdir(), "pi-ds-"));
+  root = tmp("pi-ds-");
   publicDir = join(root, "public");
   scoringDir = join(root, "scoring");
   mkdirSync(join(publicDir, "figures"), { recursive: true });
@@ -71,8 +71,6 @@ beforeAll(async () => {
   // format error: no id
   writeFileSync(join(publicDir, "fmt.md"), `---\nversion: "1"\nsubject: physics\nanswer_kind: open\n---\n\nno id\n`);
 });
-
-afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 function entry(res: Awaited<ReturnType<typeof importDataset>>, id: string) {
   return res.entries.find((e) => e.questionId === id)!;

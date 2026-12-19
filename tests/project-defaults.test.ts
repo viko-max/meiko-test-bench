@@ -44,6 +44,7 @@ describe("项目默认值", () => {
   it("默认值对象已冻结", () => {
     expect(Object.isFrozen(PROJECT_DEFAULTS)).toBe(true);
   });
+  // 本条是对“可变的值只定义一次”这一规则的刻意约束检查而非行为测试，是“只通过公共接口测试”原则的一个已被接受的例外。
   it("各入口文件不再出现这些默认值的字面量", () => {
     for (const file of ENTRY_FILES) {
       const source = entrySource(file);

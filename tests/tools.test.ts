@@ -1,14 +1,14 @@
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { describe, it, expect, beforeAll } from "vitest";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, writeFileSync, existsSync, rmSync, statSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, writeFileSync, existsSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { tmp } from "./helpers/tmp.js";
+import { textOf, buildToolsByName } from "./helpers/tools.js";
 import sharp from "sharp";
 import { ProtectionLimitsSchema } from "../src/shared/contracts.js";
-import { makeToolContext, buildExamTools } from "../src/tools/index.js";
+import { makeToolContext } from "../src/tools/index.js";
 import type { AgentTool } from "@earendil-works/pi-agent-core";
 
-let root: string;
 let workDir: string;
 let publicDir: string;
 let tools: Record<string, AgentTool>;
@@ -50,16 +50,8 @@ if (pythonLibsFailure !== null) {
   );
 }
 
-function textOf(res: { content: Array<{ type: string; text?: string }> }): string {
-  return res.content.filter((c) => c.type === "text").map((c) => c.text ?? "").join("\n");
-}
-
-function buildToolsByName(ctx: ReturnType<typeof makeToolContext>): Record<string, AgentTool> {
-  return Object.fromEntries(buildExamTools(ctx).map((t): [string, AgentTool] => [t.name, t]));
-}
-
 beforeAll(async () => {
-  root = mkdtempSync(join(tmpdir(), "pi-tools-"));
+  const root = tmp("pi-tools-");
   workDir = join(root, "work");
   publicDir = join(root, "public");
   mkdirSync(workDir, { recursive: true });
@@ -79,8 +71,6 @@ beforeAll(async () => {
   });
   tools = buildToolsByName(ctx);
 });
-
-afterAll(() => rmSync(root, { recursive: true, force: true }));
 
 describe("local tools: real execution", () => {
   it("execute_typescript compiles with project tsc and runs in node", async () => {
@@ -104,6 +94,8 @@ describe("local tools: real execution", () => {
   });
 
   it("P2-8: execute_typescript runs import/export code inside the project .work (ESM)", async () => {
+    // The ESM import/export run must execute inside the project tree, hence the fixed
+    // in-repo path; the directory is removed in the finally block below.
     const rel = ".work/_tsesm";
     mkdirSync(rel, { recursive: true });
     try {
@@ -206,6 +198,8 @@ describe.skipIf(pythonLibsFailure !== null)("local tools: execute_python (real i
   }, 15000);
 
   it("regression: execute_python works with a RELATIVE workDir (batch uses workRoot='.work')", async () => {
+    // Covers a RELATIVE workDir exactly as the batch runner passes it (workRoot=".work"),
+    // hence the fixed in-repo path; the directory is removed in the finally block below.
     const rel = "tests/.tmp-relwork";
     mkdirSync(rel, { recursive: true });
     try {

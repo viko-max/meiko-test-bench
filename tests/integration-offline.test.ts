@@ -1,7 +1,7 @@
-import { describe, it, expect, afterAll } from "vitest";
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { describe, it, expect } from "vitest";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { tmp } from "./helpers/tmp.js";
 import { fauxProvider, fauxAssistantMessage, createModels, type Model } from "@earendil-works/pi-ai";
 import type { StreamFn } from "@earendil-works/pi-agent-core";
 import { importDataset } from "../src/dataset/import.js";
@@ -11,9 +11,6 @@ import { runOneTrial } from "../src/runner/trial-service.js";
 import { gradeTrial } from "../src/grading/grade.js";
 import { buildModeReport } from "../src/reporting/report.js";
 import { ProtectionLimitsSchema, PublicQuestionSchema, type AnswerMode, type Grade, type PublicQuestion, type RunSpec, type ScoringSpec, type Trial } from "../src/shared/contracts.js";
-
-let root: string;
-afterAll(() => root && rmSync(root, { recursive: true, force: true }));
 
 function fauxStream(answer: string): { streamFn: StreamFn; model: Model<string> } {
   const faux = fauxProvider();
@@ -25,7 +22,7 @@ function fauxStream(answer: string): { streamFn: StreamFn; model: Model<string> 
 
 describe("offline end-to-end: import -> two modes -> grade -> report (faux, no network)", () => {
   it("runs both modes independently and reports raw sums per mode", async () => {
-    root = mkdtempSync(join(tmpdir(), "pi-e2e-"));
+    const root = tmp("pi-e2e-");
     const publicDir = join(root, "public");
     const scoringDir = join(root, "scoring");
     mkdirSync(publicDir, { recursive: true });

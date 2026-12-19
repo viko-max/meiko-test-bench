@@ -1,7 +1,7 @@
-import { describe, it, expect, afterEach } from "vitest";
-import { mkdtempSync, rmSync, existsSync, readFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { describe, it, expect } from "vitest";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { tmp } from "./helpers/tmp.js";
 import { fauxProvider, fauxAssistantMessage, createModels, type Model } from "@earendil-works/pi-ai";
 import type { StreamFn } from "@earendil-works/pi-agent-core";
 import { ProtectionLimitsSchema, PublicQuestionSchema, type PublicQuestion, type RunSpec } from "../src/shared/contracts.js";
@@ -41,16 +41,6 @@ function fauxStream(responses: string[]): { streamFn: StreamFn; model: Model<str
   faux.setResponses(responses.map((r) => fauxAssistantMessage(r)));
   return { streamFn: makeExamStreamFn(models), model: faux.getModel() };
 }
-
-const dirs: string[] = [];
-function tmp(prefix: string): string {
-  const d = mkdtempSync(join(tmpdir(), prefix));
-  dirs.push(d);
-  return d;
-}
-afterEach(() => {
-  while (dirs.length) rmSync(dirs.pop()!, { recursive: true, force: true });
-});
 
 describe("trial service: orchestrate, isolate, persist", () => {
   it("persists a completed Trial + events and creates an isolated .work dir", async () => {

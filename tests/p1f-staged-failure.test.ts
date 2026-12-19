@@ -1,7 +1,6 @@
-import { describe, it, expect, afterEach } from "vitest";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { describe, it, expect } from "vitest";
 import { join } from "node:path";
+import { tmp } from "./helpers/tmp.js";
 import { fauxProvider, fauxAssistantMessage, createModels, type Model } from "@earendil-works/pi-ai";
 import type { StreamFn } from "@earendil-works/pi-agent-core";
 import { ProtectionLimitsSchema, PublicQuestionSchema, type RunSpec } from "../src/shared/contracts.js";
@@ -19,15 +18,6 @@ function fauxStream(answer: string): { streamFn: StreamFn; model: Model<string> 
   faux.setResponses([fauxAssistantMessage(answer)]);
   return { streamFn: makeExamStreamFn(models), model: faux.getModel() };
 }
-const dirs: string[] = [];
-function tmp(p: string): string {
-  const d = mkdtempSync(join(tmpdir(), p));
-  dirs.push(d);
-  return d;
-}
-afterEach(() => {
-  while (dirs.length) rmSync(dirs.pop()!, { recursive: true, force: true });
-});
 
 describe("P1-F failures are staged, not mislabeled as failed_unprocessed", () => {
   it("answer obtained but archive write failed -> REAL status + archiveError (not failed_unprocessed, stable trialId)", async () => {

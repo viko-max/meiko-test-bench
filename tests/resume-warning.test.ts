@@ -1,19 +1,9 @@
-import { describe, it, expect, afterEach } from "vitest";
-import { mkdtempSync, rmSync, mkdirSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { describe, it, expect } from "vitest";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { tmp } from "./helpers/tmp.js";
 import { countCompletedOtherConfig } from "../src/runner/archive.js";
 import { TrialSchema } from "../src/shared/contracts.js";
-
-const dirs: string[] = [];
-function tmp(prefix: string): string {
-  const d = mkdtempSync(join(tmpdir(), prefix));
-  dirs.push(d);
-  return d;
-}
-afterEach(() => {
-  while (dirs.length) rmSync(dirs.pop()!, { recursive: true, force: true });
-});
 
 function putCompleted(runsRoot: string, dir: string, configDigest: string, qid: string): void {
   const td = join(runsRoot, dir, "trials", `${qid}__without_tool__x__0`);

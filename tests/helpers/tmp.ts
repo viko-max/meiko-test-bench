@@ -22,11 +22,8 @@ import { afterAll, afterEach, beforeEach } from "vitest";
 const RETRY_DELAY_MS = 50;
 const RETRY_ATTEMPTS = 5;
 
-interface TrackedDir {
-  dir: string;
-}
-
-const tracked: TrackedDir[] = [];
+/** Directories created through `tmp()`, oldest first. */
+const tracked: string[] = [];
 /** Index of the first directory created by the currently running test; set by beforeEach, read by afterEach. */
 let testStart = 0;
 
@@ -61,15 +58,13 @@ beforeEach(() => {
 
 afterEach(async () => {
   for (let i = tracked.length - 1; i >= testStart; i--) {
-    const entry = tracked[i]!;
-    if (await removeDir(entry.dir)) tracked.splice(i, 1);
+    if (await removeDir(tracked[i]!)) tracked.splice(i, 1);
   }
 });
 
 afterAll(async () => {
   for (let i = tracked.length - 1; i >= 0; i--) {
-    const entry = tracked[i]!;
-    if (await removeDir(entry.dir)) tracked.splice(i, 1);
+    if (await removeDir(tracked[i]!)) tracked.splice(i, 1);
   }
 });
 
@@ -81,6 +76,6 @@ afterAll(async () => {
  */
 export function tmp(prefix = "meiko-test-", base = tmpdir()): string {
   const dir = mkdtempSync(join(base, prefix));
-  tracked.push({ dir });
+  tracked.push(dir);
   return dir;
 }

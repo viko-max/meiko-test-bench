@@ -1,15 +1,12 @@
-import { describe, it, expect, afterAll } from "vitest";
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { describe, it, expect } from "vitest";
+import { mkdirSync, writeFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
+import { tmp } from "./helpers/tmp.js";
 import { fauxProvider, fauxAssistantMessage, createModels } from "@earendil-works/pi-ai";
 import { ModelProfileSchema, type AnswerMode } from "../src/shared/contracts.js";
 import { runBatch, type BatchParams } from "../src/runner/batch.js";
 import { TaskControlService } from "../src/service/task-service.js";
 import type { Registry } from "../src/providers/pi-adapter.js";
-
-let root: string;
-afterAll(() => root && rmSync(root, { recursive: true, force: true }));
 
 function scriptedRegistry(): { registry: Registry; setResponses: (r: string[]) => void; callCount: () => number } {
   const faux = fauxProvider();
@@ -34,7 +31,7 @@ function scriptedRegistry(): { registry: Registry; setResponses: (r: string[]) =
 
 describe("R1-4 batch resume: report = old + new from archives (faux, no network)", () => {
   it("partial run then resume: completed never re-requested, totals unchanged", async () => {
-    root = mkdtempSync(join(tmpdir(), "pi-batch-"));
+    const root = tmp("pi-batch-");
     const publicDir = join(root, "public");
     const scoringDir = join(root, "scoring");
     mkdirSync(publicDir, { recursive: true });
@@ -84,7 +81,7 @@ describe("R1-4 batch resume: report = old + new from archives (faux, no network)
   });
 
   it("P1-1: a repeat start WITHOUT --fresh dedups (no re-bill); --fresh re-answers", async () => {
-    root = mkdtempSync(join(tmpdir(), "pi-batch-"));
+    const root = tmp("pi-batch-");
     const publicDir = join(root, "public");
     const scoringDir = join(root, "scoring");
     mkdirSync(publicDir, { recursive: true });
@@ -118,7 +115,7 @@ describe("R1-4 batch resume: report = old + new from archives (faux, no network)
   });
 
   it("P1-4: rebuildReport reloads resumed-from-archive answers via the manifest", async () => {
-    root = mkdtempSync(join(tmpdir(), "pi-batch-"));
+    const root = tmp("pi-batch-");
     const publicDir = join(root, "public");
     const scoringDir = join(root, "scoring");
     mkdirSync(publicDir, { recursive: true });
@@ -147,7 +144,7 @@ describe("R1-4 batch resume: report = old + new from archives (faux, no network)
   });
 
   it("A9: a dataset with one invalid single-choice reference refuses to start (0 requests, nothing written)", async () => {
-    root = mkdtempSync(join(tmpdir(), "pi-batch-"));
+    const root = tmp("pi-batch-");
     const publicDir = join(root, "public");
     const scoringDir = join(root, "scoring");
     mkdirSync(publicDir, { recursive: true });
@@ -173,7 +170,7 @@ describe("R1-4 batch resume: report = old + new from archives (faux, no network)
   });
 
   it("P1-1: rebuild re-validates the content digest — a changed question is BLOCKED, not re-counted", async () => {
-    root = mkdtempSync(join(tmpdir(), "pi-batch-"));
+    const root = tmp("pi-batch-");
     const publicDir = join(root, "public");
     const scoringDir = join(root, "scoring");
     mkdirSync(publicDir, { recursive: true });
