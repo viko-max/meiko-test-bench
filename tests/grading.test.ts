@@ -82,6 +82,14 @@ describe("objective grading", () => {
     expect(conflict.reviewStatus).toBe("pending_human_review");
   });
 
+  it("reference normalization: 'c' and ' C ' grade the same as 'C'", () => {
+    for (const reference of ["C", "c", " C "]) {
+      const s = { ...choiceS, reference };
+      expect(gradeSingleChoice(choiceQ, s, "The answer is C.").judgement).toBe("correct");
+      expect(gradeSingleChoice(choiceQ, s, "The answer is A.").judgement).toBe("incorrect");
+    }
+  });
+
   it("numeric with tolerance: correct / wrong / undeterminable", () => {
     expect(gradeNumericUnit(numS, "F = 6.0 N").judgement).toBe("correct");
     expect(gradeNumericUnit(numS, "F = 7 N").judgement).toBe("incorrect");
@@ -129,6 +137,13 @@ describe("grade dispatch + re-grade", () => {
     expect(gradeTrial(trial({ finalAnswerSheet: "x" }), choiceQ, undefined).skipped).toMatch(/unscored/);
     expect(gradeTrial(trial({ executionStatus: "interrupted", finalAnswerSheet: null }), choiceQ, choiceS).skipped).toMatch(/not gradable/);
     expect(gradeTrial(trial({ truncated: true, finalAnswerSheet: "answer is B" }), choiceQ, choiceS).skipped).toMatch(/truncated/);
+  });
+
+  it("A9: an invalid single-choice reference skips a completed trial with a reason (no throw)", () => {
+    const res = gradeTrial(trial({ finalAnswerSheet: "The answer is C." }), choiceQ, { ...choiceS, reference: "C." }, "T");
+    expect(res.grade).toBeUndefined();
+    expect(res.skipped).toMatch(/invalid scoring/);
+    expect(res.skipped).toContain("C.");
   });
 
   it("re-grade is deterministic from the archived answer and versions on scoring change", () => {

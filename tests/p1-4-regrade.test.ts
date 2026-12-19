@@ -45,4 +45,11 @@ describe("P1-4 scoring-basis change forces re-grade (never use a stale score)", 
     expect(gNew.rawScore).toBe(1);
     expect(gNew.scoringVersion).toBe("2");
   });
+
+  it("A9: an archived trial under an invalid reference skips with a reason (no throw)", () => {
+    const res = gradeTrial(trial, q, spec("3", "C."));
+    expect(res.grade).toBeUndefined();
+    expect(res.skipped).toMatch(/invalid scoring/);
+    expect(res.skipped).toContain("C.");
+  });
 });

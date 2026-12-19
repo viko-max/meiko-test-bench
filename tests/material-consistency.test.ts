@@ -38,6 +38,14 @@ describe("材料与评分一致性", () => {
     expect(() => assertScoring({ ...scoring, answerKind: "open" }, question)).toThrow("题型");
     expect(() => assertScoring({ ...scoring, rubric: [{ partLabel: "missing", points: 5, acceptAlternatives: [] }] }, question)).toThrow("小问");
   });
+  it("单选题参考答案归一化后必须是题面选项之一", () => {
+    const abcd = PublicQuestionSchema.parse({ id: "q1", version: "1", subject: "math", answerKind: "single_choice", stem: "2+2?", options: { A: "3", B: "4", C: "5", D: "6" } });
+    expect(() => assertScoring({ ...scoring, reference: "C." }, abcd)).toThrow("参考答案");
+    expect(() => assertScoring({ ...scoring, reference: "选C" }, abcd)).toThrow("选C");
+    expect(() => assertScoring({ ...scoring, reference: { C: "5" } }, abcd)).toThrow("参考答案");
+    expect(assertScoring({ ...scoring, reference: "c" }, abcd)).toBeUndefined();
+    expect(assertScoring({ ...scoring, reference: " C " }, abcd)).toBeUndefined();
+  });
   it("选项在题面中只显示一次，不一致时阻止转换", () => {
     const draft = parseMarkdownSource("Question?\n\n- A. alpha\n- B. beta", "synthetic.md")[0]!;
     const content = buildUserContent(publicQuestion(draft));

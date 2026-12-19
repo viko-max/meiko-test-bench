@@ -19,7 +19,7 @@ import { writeFileSync, existsSync } from "node:fs";
 import { getSupportedThinkingLevels, type ImageContent } from "@earendil-works/pi-ai";
 import type { AnswerMode } from "../shared/contracts.js";
 import { ProtectionLimitsSchema, ThinkingLevelSchema, TrialSchema, type ThinkingLevel, type ProtectionLimits, type PublicQuestion, type ScoringSpec, type Trial } from "../shared/contracts.js";
-import { importDataset } from "../dataset/import.js";
+import { importDataset, type ImportedEntry } from "../dataset/import.js";
 import { loadLimits } from "../config/limits.js";
 import { readDatasetVersion } from "../dataset/version.js";
 import { createRegistry, resolveModel, type Registry } from "../providers/pi-adapter.js";
@@ -32,6 +32,7 @@ import { classifyArchived } from "./resume.js";
 import { mapWithConcurrency } from "./concurrency.js";
 import { RequestScheduler, type SchedulerLimits } from "./request-scheduler.js";
 import { gradeTrial, gradeIsStale } from "../grading/grade.js";
+import { assertScoring } from "../grading/scoring.js";
 import { PROMPT_VERSION } from "./prompts.js";
 import { buildModeReport, reportToMarkdown, type ModeReport } from "../reporting/report.js";
 import { renderTrialTranscript } from "../reporting/transcript.js";
@@ -100,6 +101,21 @@ export interface BatchResult {
 
 // Resume reads durable archives (Trial + Grade + attempt) via loadArchivedTrials; see archive.ts.
 
+/**
+ * A9: 新测评与补答在写入或发请求前校验全部评分材料；校验失败的题让整次运行拒绝开始
+ * （与入库校验一致，取代静默跳过）。只带其他导入错误的题（缺图、公开题面非法）不经过
+ * assertScoring，仍按原有方式排除在计划外；置顶清单的续跑由上方现有拦截拒绝。
+ */
+function assertScoringMaterials(entries: readonly ImportedEntry[]): void {
+  const failures: string[] = [];
+  for (const e of entries) {
+    if (!e.question || !e.scoring) continue;
+    try { assertScoring(e.scoring, e.question); }
+    catch (error) { failures.push(`${e.questionId}: ${(error as Error).message}`); }
+  }
+  if (failures.length > 0) throw new Error(`评分材料校验失败，本次测评拒绝开始，未发送任何请求：\n${failures.join("\n")}`);
+}
+
 export async function runBatch(p: BatchParams): Promise<BatchResult> {
   // 先取得执行权，再读取续跑快照；整个批次及其已启动的并发题目都在保护范围内。
   return withExecutionLease((lease) => runBatchLocked(p, lease));
@@ -140,6 +156,7 @@ async function runBatchLocked(p: BatchParams, executionLease: ExecutionLease): P
     questions.set(e.questionId, e.question!);
     if (e.scoring) scorings.set(e.questionId, e.scoring);
   }
+  assertScoringMaterials(imported.entries); // A9: 有校验失败的评分材料就不开始（含补答）
   const plannedMax = pinnedManifest?.plannedMaxScore ?? [...scorings.values()].reduce((a, s) => a + s.maxScore, 0);
   if (recoverySource) {
     const current = confirmed.find((entry) => entry.questionId === recoverySource.questionId);

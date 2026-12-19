@@ -21,6 +21,7 @@
 import { unified } from "unified";
 import remarkParse from "remark-parse";
 import type { GradeItem, GradingStatus, PublicQuestion, ScoringSpec } from "../shared/contracts.js";
+import { normalizeOptionLabel } from "./scoring.js";
 
 export const OBJECTIVE_GRADER_VERSION = "objective-v3";
 
@@ -167,7 +168,7 @@ function optionLines(answer: string, options: Record<string, string>): { label: 
 }
 
 export function extractChoiceCandidates(answer: string, labels: string[], options?: Record<string, string>): { candidates: string[]; evidence: string[] } {
-  const upper = new Set(labels.map((l) => l.toUpperCase()));
+  const upper = new Set(labels.map(normalizeOptionLabel));
   // 1. FINAL declarations = text markers + boxed. Distinct: one -> the submission;
   //    several DIFFERENT -> genuine conflict (gradeSingleChoice -> pending).
   const finals: string[] = [];
@@ -436,7 +437,7 @@ function result(partial: Omit<ObjectiveResult, "maxScore">, maxScore: number): O
 
 export function gradeSingleChoice(q: PublicQuestion, s: ScoringSpec, answer: string): ObjectiveResult {
   const labels = Object.keys(q.options ?? {});
-  const ref = typeof s.reference === "string" ? s.reference.trim().toUpperCase() : "";
+  const ref = typeof s.reference === "string" ? normalizeOptionLabel(s.reference) : "";
   const max = s.maxScore;
 
   const { candidates, evidence } = extractChoiceCandidates(answer, labels, q.options);
@@ -456,7 +457,7 @@ export function gradeSingleChoice(q: PublicQuestion, s: ScoringSpec, answer: str
   // rest of its sentence) and count SINGLE-letter option tokens. More than one
   // distinct valid option (A or B / A, B / A/B / A & B) is NOT a unique choice.
   // (Uniform — no per-connector string list, so novel separators are covered too.)
-  const labelSet = new Set(labels.map((l) => l.toUpperCase()));
+  const labelSet = new Set(labels.map(normalizeOptionLabel));
   let markerText = "";
   let markerEnd = -1;
   let firstLetter = "";
@@ -506,7 +507,7 @@ export function gradeSingleChoice(q: PublicQuestion, s: ScoringSpec, answer: str
     return result({ judgement: "pending", rawScore: 0, items: [], reviewStatus: "pending_human_review", evidence: "final answer expresses uncertainty" }, max);
   }
 
-  const alternatives = s.acceptableAlternatives.map((alternative) => alternative.trim().toUpperCase());
+  const alternatives = s.acceptableAlternatives.map(normalizeOptionLabel);
   const accepted = new Set([ref, ...alternatives.filter((alternative) => labelSet.has(alternative))]);
   const correct = accepted.has(chosen);
   if (!correct && alternatives.some((alternative) => !labelSet.has(alternative))) {
