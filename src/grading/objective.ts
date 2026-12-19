@@ -45,30 +45,98 @@ const TEXT_FINAL_CHOICE_RE = new RegExp(
   "gi",
 );
 
-const BOXED_RE = /\\boxed\s*\{((?:[^{}]|\{[^{}]*\})*)\}|\\boxed\s+([A-Za-z0-9.\-+]+)/gi;
-/** The LAST \boxed{...}: a number(+unit), or a letter from a bare single letter,
- *  a \text{}-wrapped one, or a leading \boxed{\text{X (a complex "C=..." is NOT a letter). */
-export function extractBoxed(answer: string): { value?: number; unit?: string; letter?: string; raw: string } | undefined {
-  let content: string | undefined;
-  for (const m of answer.matchAll(BOXED_RE)) content = (m[1] ?? m[2])?.trim();
-  if (content) {
-    const hadText = /\\text\s*\{/.test(content);
-    const unwrapped = content.replace(/\\text\s*\{([^}]*)\}/, "$1").trim();
-    if (unwrapped) {
-      // 只提取明确写出的常数，不计算等号右侧的表达式。
-      const num = unwrapped.match(new RegExp("^(?:[A-Za-z]\\s*=\\s*)?(" + NUM + ")\\s*" + UNIT + "?$"));
-      if (num) return { value: Number(num[1]), ...(num[2] ? { unit: num[2] } : {}), raw: unwrapped };
-      if (/^[A-Za-z]$/.test(unwrapped)) return { letter: unwrapped.toUpperCase(), raw: unwrapped };
-      if (hadText) {
-        const lead = unwrapped.match(/^([A-Za-z])\b/); // \text{G. ...} -> G
-        if (lead) return { letter: lead[1]!.toUpperCase(), raw: unwrapped };
+/** 裸形式 \boxed B / \boxed 42：命令后隔空白，取单个记号（字母、数字、小数点、正负号）。 */
+const BOXED_BARE_RE = /^\s+([A-Za-z0-9.\-+]+)/;
+// 整层 LaTeX 命令包裹且包裹内无花括号（\text{B} 扩展到 \textbf{B}、\mathbf{B}、\mathrm{B} 等）：
+// 包裹层内与 \text 同规则取字母（单个字母，或字母后随非字母，如 \text{G. …}）。数值不做命令层展开。
+const BOXED_CMD_LETTER_RE = /^\\[A-Za-z]+\s*\{([^{}]*)\}$/;
+// 命令包裹层内的字母：其后不能是字母/数字/斜杠（\mathrm{m/s}、\mathrm{kg} 是单位写法，不是选项字母）。
+const BOXED_CMD_LEAD_RE = /^([A-Za-z])(?![A-Za-z0-9/])/;
+const SINGLE_LETTER_RE = /^[A-Za-z]$/;
+
+/** 从 answer[open] 的 "{" 起按深度扫描，返回配对 "}" 的下标；缺失返回 -1。 */
+function matchBrace(answer: string, open: number): number {
+  let depth = 0;
+  for (let i = open; i < answer.length; i++) {
+    if (answer[i] === "{") depth++;
+    else if (answer[i] === "}" && --depth === 0) return i;
+  }
+  return -1;
+}
+
+/** 扫描到的每个 \boxed：内容与它在答卷中的区间（证据引用原文时用）。 */
+interface BoxedSpan {
+  content: string;
+  start: number;
+  end: number;
+}
+
+/**
+ * 按花括号深度扫描答卷里的全部 \boxed（审查 A2）：支持任意层嵌套，按出现顺序返回。
+ * 规则：右花括号缺失的 \boxed{ 不是框，忽略；空内容的框忽略；框内容里的 \boxed 归外层框
+ * 所有，不再单独算一个。裸形式 \boxed B / \boxed 42 同样收录。
+ */
+function scanBoxed(answer: string): BoxedSpan[] {
+  const out: BoxedSpan[] = [];
+  const re = /\\boxed/gi;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(answer)) !== null) {
+    // 花括号形式（\boxed 与 { 之间允许空白）：找到配对右花括号才算一个框。
+    let open = m.index + m[0].length;
+    while (open < answer.length && /\s/.test(answer[open]!)) open++;
+    if (answer[open] === "{") {
+      const close = matchBrace(answer, open);
+      if (close >= 0) {
+        const content = answer.slice(open + 1, close).trim();
+        if (content) out.push({ content, start: m.index, end: close + 1 });
+        re.lastIndex = close + 1; // 框内容里的 \boxed 已归外层所有，从框后继续扫。
+        continue;
       }
+      continue; // 右花括号缺失：不是框，忽略，从 \boxed 之后继续扫。
+    }
+    const bare = answer.slice(m.index + m[0].length).match(BOXED_BARE_RE);
+    if (bare) out.push({ content: bare[1]!, start: m.index, end: m.index + m[0].length + bare[0].length });
+  }
+  return out;
+}
+
+/** 答卷中全部 \boxed 的内容，按出现顺序。 */
+export function extractBoxedContents(answer: string): string[] {
+  return scanBoxed(answer).map((box) => box.content);
+}
+
+/** 单个 boxed 内容的判读：数字（可带单位）、单个字母，或 \text / 整层命令包裹里的首字母。 */
+function parseBoxedContent(content: string): { value?: number; unit?: string; letter?: string; raw: string } | undefined {
+  const hadText = /\\text\s*\{/.test(content);
+  const unwrapped = content.replace(/\\text\s*\{([^}]*)\}/, "$1").trim();
+  if (unwrapped) {
+    // 只提取明确写出的常数，不计算等号右侧的表达式。
+    const num = unwrapped.match(new RegExp("^(?:[A-Za-z]\\s*=\\s*)?(" + NUM + ")\\s*" + UNIT + "?$"));
+    if (num) return { value: Number(num[1]), ...(num[2] ? { unit: num[2] } : {}), raw: unwrapped };
+    if (SINGLE_LETTER_RE.test(unwrapped)) return { letter: unwrapped.toUpperCase(), raw: unwrapped };
+    if (hadText) {
+      const lead = unwrapped.match(/^([A-Za-z])\b/); // \text{G. ...} -> G
+      if (lead) return { letter: lead[1]!.toUpperCase(), raw: unwrapped };
     }
   }
-  // Fallback for deeply-nested boxed like \boxed{\text{G. } \frac{..}{..}}.
-  const boxedTextLead = answer.match(/\\boxed\s*\{\s*\\text\s*\{\s*([A-Za-z])/);
-  if (boxedTextLead) return { letter: boxedTextLead[1]!.toUpperCase(), raw: boxedTextLead[0] };
+  const wrapped = content.match(BOXED_CMD_LETTER_RE);
+  if (wrapped) {
+    const inner = wrapped[1]!.trim();
+    const lead = inner.match(BOXED_CMD_LEAD_RE);
+    // \mathrm{C}（库仑）这类“命令 + 单个 SI 单位符号”是单位，不当选项字母。
+    if (lead && !(SINGLE_LETTER_RE.test(inner) && parseUnit(inner) !== null)) {
+      return { letter: lead[1]!.toUpperCase(), raw: inner };
+    }
+  }
   return undefined;
+}
+
+/** The LAST \boxed{...}: a number(+unit), or a letter from a bare single letter,
+ *  a \text{}-wrapped one, any whole-content command wrap like \mathbf{B}, or a
+ *  leading \boxed{\text{X (a complex "C=..." is NOT a letter). */
+export function extractBoxed(answer: string): { value?: number; unit?: string; letter?: string; raw: string } | undefined {
+  const content = extractBoxedContents(answer).at(-1);
+  return content === undefined ? undefined : parseBoxedContent(content);
 }
 
 type MarkdownNode = { type: string; value?: string; children?: MarkdownNode[] };
@@ -103,9 +171,10 @@ export function extractChoiceCandidates(answer: string, labels: string[], option
   // 1. FINAL declarations = text markers + boxed. Distinct: one -> the submission;
   //    several DIFFERENT -> genuine conflict (gradeSingleChoice -> pending).
   const finals: string[] = [];
-  // Strip \boxed{...} first (handled by extractBoxed) so "correct choice: \boxed{X}"
-  // doesn't let the text regex misfire on the "b" of "boxed".
-  const textPart = answer.replace(/\\boxed\s*\{[^}]*\}/g, " ").replace(/\\boxed\s+[A-Za-z0-9.\-+]+/g, " ");
+  // Strip every \boxed first (both forms, any depth — handled by extractBoxed) so
+  // "correct choice: \boxed{X}" doesn't let the text regex misfire on the "b" of
+  // "boxed", and a nested box cannot leave its text behind.
+  const textPart = blankBoxed(answer);
   for (const m of textPart.matchAll(TEXT_FINAL_CHOICE_RE)) {
     const L = m[1]!.toUpperCase();
     if (upper.has(L)) finals.push(L);
@@ -133,11 +202,22 @@ export function extractChoiceCandidates(answer: string, labels: string[], option
   return { candidates: [...new Set(found)], evidence };
 }
 
+/** 把答卷中扫描到的每个 \boxed 区域（含嵌套与裸形式）替换成一个空格，框内文本不再参与后续搜索。 */
+function blankBoxed(answer: string): string {
+  let out = "";
+  let last = 0;
+  for (const box of scanBoxed(answer)) {
+    out += answer.slice(last, box.start) + " ";
+    last = box.end;
+  }
+  return out + answer.slice(last);
+}
+
 /** Distinct option letters appearing inside ANY \boxed{...} in the answer. */
 function boxedLetters(answer: string): string[] {
   const out: string[] = [];
-  for (const m of answer.matchAll(/\\boxed\s*\{([^}]*)\}/g)) {
-    const boxed = extractBoxed(m[0]);
+  for (const content of extractBoxedContents(answer)) {
+    const boxed = parseBoxedContent(content);
     if (boxed?.letter) out.push(boxed.letter);
   }
   return [...new Set(out)];
@@ -278,9 +358,9 @@ function extractStrongNumericCandidates(answer: string, norm: NormalizedText): N
   const quote = (start: number, end: number) => originalSlice(answer, norm.map, text, start, end).trim();
   const numEnd = (m: RegExpExecArray) => (m.index ?? 0) + m[0].indexOf(m[1]!) + m[1]!.length;
   const strong: NumericCandidate[] = [];
-  for (const match of text.matchAll(BOXED_RE)) {
-    const boxed = extractBoxed(match[0]);
-    if (boxed?.value !== undefined) strong.push({ value: boxed.value, unit: boxed.unit ?? "", evidence: quote(match.index ?? 0, (match.index ?? 0) + match[0].length), index: match.index ?? 0, anchored: true, numEnd: (match.index ?? 0) + match[0].length });
+  for (const box of scanBoxed(text)) {
+    const boxed = parseBoxedContent(box.content);
+    if (boxed?.value !== undefined) strong.push({ value: boxed.value, unit: boxed.unit ?? "", evidence: quote(box.start, box.end), index: box.start, anchored: true, numEnd: box.end });
   }
   for (const m of text.matchAll(STRONG_ANCHOR_RE)) {
     strong.push({ value: Number(m[1]), unit: (m[2] ?? "").trim(), evidence: quote(m.index ?? 0, (m.index ?? 0) + m[0].length), index: m.index ?? 0, anchored: true, numEnd: numEnd(m) });
@@ -479,7 +559,7 @@ export function gradeNumericUnit(s: ScoringSpec, answer: string): ObjectiveResul
   const norm = normalizeNumericText(answer);
   const quote = (start: number, end: number) => originalSlice(answer, norm.map, norm.text, start, end).trim();
 
-  if ([...norm.text.matchAll(BOXED_RE)].some((match) => extractBoxed(match[0])?.value === undefined)) {
+  if (extractBoxedContents(norm.text).some((content) => parseBoxedContent(content)?.value === undefined)) {
     return result({ judgement: "pending", rawScore: 0, items: [], reviewStatus: "pending_human_review", evidence: "boxed numeric expression requires interpretation" }, max);
   }
 

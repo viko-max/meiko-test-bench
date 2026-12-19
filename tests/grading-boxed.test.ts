@@ -27,3 +27,51 @@ describe("R1+ boxed final answer is extracted with priority", () => {
     expect(gradeNumericUnit(numSpec("6", ["N"]), "5 或 6 N").judgement).toBe("pending");
   });
 });
+
+describe("A2 boxed extraction scans any brace depth", () => {
+  it("numeric: a nested final box needs interpretation instead of the bare numbers", () => {
+    // A single-level pattern cannot see this box, so grading would fall back to the bare 2s.
+    const r = gradeNumericUnit(numSpec("0.707"), "\\boxed{\\frac{\\sqrt{2}}{2} m/s}");
+    expect(r.judgement).toBe("pending");
+    expect(r.evidence).toMatch(/interpretation/i);
+  });
+
+  it("numeric: an intermediate box does not shadow a nested final box", () => {
+    const ans = "we get 4.0 m/s, so \\boxed{4.0 m/s}. Re-checking the direction, the final answer is \\boxed{\\frac{\\sqrt{2}}{2} m/s}";
+    expect(gradeNumericUnit(numSpec("0.707"), ans).judgement).toBe("pending"); // not graded on 4.0 m/s
+  });
+
+  it("numeric: three levels of braces still reach the box", () => {
+    expect(gradeNumericUnit(numSpec("0.707"), "\\boxed{\\frac{\\sqrt{2}}{2}}").judgement).toBe("pending");
+  });
+
+  it("numeric: the last plain box is still the final answer", () => {
+    expect(gradeNumericUnit(numSpec("2"), "we get = 1, finally \\boxed{2}").judgement).toBe("correct");
+  });
+
+  it("choice: a letter wrapped in a LaTeX command inside a nested box is recognized", () => {
+    expect(gradeObjective(choiceQ, choiceSpec("B"), "A is tempting, but \\boxed{\\mathbf{B}}").judgement).toBe("correct");
+    expect(gradeObjective(choiceQ, choiceSpec("B"), "A is tempting, but \\boxed{\\mathrm{B}}").judgement).toBe("correct");
+  });
+
+  it("choice: a nested box takes part in the multiple-boxed-options conflict", () => {
+    expect(gradeObjective(choiceQ, choiceSpec("B"), "\\boxed{A} ... on reflection \\boxed{\\mathbf{B}}").judgement).toBe("pending");
+  });
+
+  it("choice: a wrapped unit symbol is not an option letter", () => {
+    // \mathrm{C} is coulomb, not option C; the final \text{B} must grade, not conflict.
+    expect(gradeObjective(choiceQ, choiceSpec("B"), "The charge is \\boxed{\\mathrm{C}}. So the final answer is \\boxed{\\text{B}}").judgement).toBe("correct");
+  });
+
+  it("choice: a nested box does not leak its text into the final-marker search", () => {
+    expect(gradeObjective(choiceQ, choiceSpec("B"), "The final answer is \\boxed{\\text{B}}").judgement).toBe("correct");
+    // No valid option letter anywhere: no final selection, no crash.
+    expect(gradeObjective(choiceQ, choiceSpec("B"), "I first chose \\boxed{\\frac{1}{A}}").judgement).toBe("pending");
+  });
+
+  it("depth rules: an unbalanced \\boxed{ is ignored and the bare form still works", () => {
+    // The unclosed box is not a box: grading stays on the anchored "x = 1", not the fraction.
+    expect(gradeNumericUnit(numSpec("2"), "x = 1, \\boxed{\\frac{1}{2}").judgement).toBe("incorrect");
+    expect(gradeObjective(choiceQ, choiceSpec("B"), "\\boxed B").judgement).toBe("correct");
+  });
+});
