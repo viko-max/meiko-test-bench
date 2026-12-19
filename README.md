@@ -62,6 +62,16 @@ pyenv/.venv/bin/python -m pip install -r pyenv/requirements.txt
 
 吉祥物原帧为 640×640 透明 PNG。Kitty 支持的终端使用原帧，其他终端按可用空间使用 48 或 64 像素的真彩色半块。
 
+## 重评分
+
+规则判分升级后，已有运行里的旧成绩不会被自动改写。需要按新规则更新某次旧运行时，用重评分脚本重新判分：
+
+```powershell
+npx tsx scripts/regrade.ts --run-ids "<runId>" --mode without_tool --dataset datasets/demo
+```
+
+重评分只读取已归档的答卷和当前评分材料，不重新作答，也不调用模型。不带 `--write-grades` 时只生成新的报告文件，归档成绩保持不变；确认结果无误后再加 `--write-grades`，才会原地更新归档成绩。
+
 ## 贡献与验证
 
 欢迎参与贡献。提交流程见 [贡献指南](CONTRIBUTING.md)，开发约束见 [AGENTS.md](AGENTS.md)。

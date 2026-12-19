@@ -23,7 +23,7 @@ import remarkParse from "remark-parse";
 import type { GradeItem, GradingStatus, PublicQuestion, ScoringSpec } from "../shared/contracts.js";
 import { normalizeOptionLabel } from "./scoring.js";
 
-export const OBJECTIVE_GRADER_VERSION = "objective-v3";
+export const OBJECTIVE_GRADER_VERSION = "objective-v4";
 
 export interface ObjectiveResult {
   judgement: "correct" | "incorrect" | "partial" | "pending";
