@@ -4,7 +4,8 @@
 # the project-local virtual environment as shown in README.md:
 #
 #   python -m venv pyenv/.venv
-#   pyenv/.venv/Scripts/python.exe -m pip install -r pyenv/requirements.txt
+#   <venv interpreter> -m pip install -r pyenv/requirements.txt
+#   (Windows: pyenv/.venv/Scripts/python.exe; macOS/Linux: pyenv/.venv/bin/python)
 #
 # The test suite also needs these packages.
 

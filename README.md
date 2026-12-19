@@ -8,7 +8,7 @@ Meiko Test-Bench 是一个基于 Pi 的多学科模型测评工具。它将题�
 
 ## 开始使用
 
-需要 Node.js 22.19 或更高版本。若使用 Python 答题工具，另需 Python 3.11 或更高版本。以下示例适用于 Windows PowerShell。
+需要 Node.js 22.19 或更高版本。若使用 Python 答题工具，另需 Python 3.11 或更高版本。以下 npm 命令示例以 Windows PowerShell 为例。
 
 ```powershell
 npm ci
@@ -19,12 +19,25 @@ npm run demo
 
 要调用真实模型，首次配置时将 `configs/models.example.json` 复制到 `configs/models.json`，选好模型档案，再在进程环境中提供对应的 API Key。配置文件只存放环境变量名。真实测评以 `npm run tui -- --authorise-paid` 启动，随后在界面核对模型、模式、题量与预算再开始。
 
-使用 Python 工具前，先创建项目内虚拟环境，再用该环境的解释器安装依赖清单。测试套件也需要这份依赖清单。
+使用 Python 工具前，先创建项目内虚拟环境，再用该环境的解释器安装依赖清单。测试套件也需要这份依赖清单。安装命令各平台一致，仅解释器子路径不同：
+
+```sh
+python -m venv pyenv/.venv
+```
+
+Windows PowerShell：
 
 ```powershell
-python -m venv pyenv/.venv
 pyenv/.venv/Scripts/python.exe -m pip install -r pyenv/requirements.txt
 ```
+
+macOS / Linux：
+
+```sh
+pyenv/.venv/bin/python -m pip install -r pyenv/requirements.txt
+```
+
+测评默认按平台选择解释器：Windows 为 `pyenv/.venv/Scripts/python.exe`，其他平台为 `pyenv/.venv/bin/python`，统一定义在 `src/config/defaults.ts`。
 
 ## 终端操作
 

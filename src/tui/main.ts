@@ -8,27 +8,28 @@
 import { runExamTui } from "./app.js";
 import { join } from "node:path";
 import { createDemoRegistry } from "../providers/offline-demo.js";
+import { PROJECT_DEFAULTS } from "../config/defaults.js";
 
 async function main(): Promise<void> {
   const demo = process.argv.includes("--demo");
   const authorisePaid = process.argv.includes("--authorise-paid");
   if (demo && authorisePaid) throw new Error("离线演示无需付费授权，请移除 --authorise-paid。");
-  const demoRoot = join(".work", "offline-demo");
-  const sourcePath = join("datasets", "demo");
+  const demoRoot = join(PROJECT_DEFAULTS.workRoot, "offline-demo");
+  const sourcePath = join(PROJECT_DEFAULTS.datasetsRoot, "demo");
   await runExamTui({
-    datasetsRoot: demo ? join(demoRoot, "datasets") : "datasets",
-    modelsConfigPath: demo ? join(demoRoot, "models.json") : "configs/models.json",
-    runsRoot: demo ? join(demoRoot, "runs") : "runs",
-    workRoot: demo ? join(demoRoot, "trials") : ".work",
+    datasetsRoot: demo ? join(demoRoot, PROJECT_DEFAULTS.datasetsRoot) : PROJECT_DEFAULTS.datasetsRoot,
+    modelsConfigPath: demo ? join(demoRoot, "models.json") : PROJECT_DEFAULTS.modelsConfigPath,
+    runsRoot: demo ? join(demoRoot, PROJECT_DEFAULTS.runsRoot) : PROJECT_DEFAULTS.runsRoot,
+    workRoot: demo ? join(demoRoot, "trials") : PROJECT_DEFAULTS.workRoot,
     ...(demo ? {
       importRoot: join(demoRoot, "drafts"),
       advisoriesRoot: join(demoRoot, "advisories"),
       advisorConfigPath: join(demoRoot, "advisor.json"),
       offlineDemo: { sourcePath, registry: await createDemoRegistry(sourcePath) },
     } : {}),
-    toolsVersion: "v1",
-    pythonInterpreter: "pyenv/.venv/Scripts/python.exe",
-    limitsPath: "configs/limits.json",
+    toolsVersion: PROJECT_DEFAULTS.toolsVersion,
+    pythonInterpreter: PROJECT_DEFAULTS.pythonInterpreter,
+    limitsPath: PROJECT_DEFAULTS.limitsPath,
     authorisePaid,
   });
 }
