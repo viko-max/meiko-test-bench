@@ -15,12 +15,12 @@
  */
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
-import { writeFileSync, readFileSync, existsSync } from "node:fs";
-import { z } from "zod";
+import { writeFileSync, existsSync } from "node:fs";
 import { getSupportedThinkingLevels, type ImageContent } from "@earendil-works/pi-ai";
 import type { AnswerMode } from "../shared/contracts.js";
 import { ProtectionLimitsSchema, ThinkingLevelSchema, TrialSchema, type ThinkingLevel, type ProtectionLimits, type PublicQuestion, type ScoringSpec, type Trial } from "../shared/contracts.js";
 import { importDataset } from "../dataset/import.js";
+import { loadLimits } from "../config/limits.js";
 import { readDatasetVersion } from "../dataset/version.js";
 import { createRegistry, resolveModel, type Registry } from "../providers/pi-adapter.js";
 import { loadModelsConfig } from "../providers/models-config.js";
@@ -96,37 +96,6 @@ export interface BatchResult {
   byMode: Partial<Record<AnswerMode, BatchModeResult>>;
   plannedMax: number;
   questionCount: number;
-}
-
-function loadLimits(path: string | undefined, requestTimeoutMs?: number): ReturnType<typeof ProtectionLimitsSchema.parse> {
-  let base: Record<string, unknown> = {};
-  if (path) {
-    try {
-      const positive = z.number().int().positive();
-      const j = z.object({ version: z.string().optional(), $comment: z.string().optional(),
-        request: z.object({ maxRetries: z.literal(0).optional(), requestTimeoutMs: positive.optional(), maxOutputTokens: positive.optional() }).strict().optional(),
-        perTrial: z.object({ totalRunTimeMs: positive.optional(), maxTurns: positive.optional(), maxToolCalls: positive.optional() }).strict().optional(),
-        perToolCall: z.object({ timeoutMs: positive.optional(), maxOutputBytes: positive.optional(), maxImagePixels: positive.optional() }).strict().optional(),
-      }).strict().parse(JSON.parse(readFileSync(path, "utf8")));
-      const req = j.request ?? {};
-      const per = j.perTrial ?? {};
-      const tool = j.perToolCall ?? {};
-      base = {
-        requestTimeoutMs: req.requestTimeoutMs,
-        maxOutputTokens: req.maxOutputTokens,
-        totalRunTimeMs: per.totalRunTimeMs,
-        maxTurns: per.maxTurns,
-        maxToolCalls: per.maxToolCalls,
-        perToolTimeoutMs: tool.timeoutMs,
-        maxOutputBytes: tool.maxOutputBytes,
-        maxImagePixels: tool.maxImagePixels,
-      };
-    } catch (error) {
-      throw new Error(`保护配置读取或校验失败，不会回退默认值：${error instanceof Error ? error.message : String(error)}`);
-    }
-  }
-  for (const k of Object.keys(base)) if (base[k] === undefined) delete base[k];
-  return ProtectionLimitsSchema.parse({ ...base, ...(requestTimeoutMs !== undefined ? { requestTimeoutMs } : {}) });
 }
 
 // Resume reads durable archives (Trial + Grade + attempt) via loadArchivedTrials; see archive.ts.

@@ -222,6 +222,11 @@ export const ModelsConfigSchema = z
 export type ModelsConfig = z.infer<typeof ModelsConfigSchema>;
 
 // ---------- RunSpec ----------
+/** Maximum image edge length in pixels; the pixel default is expressed from it. */
+export const MAX_IMAGE_EDGE_PX = 4096;
+/** Default maxImagePixels: 4096 × 4096, expressed as the square of the max edge. */
+export const DEFAULT_MAX_IMAGE_PIXELS = MAX_IMAGE_EDGE_PX * MAX_IMAGE_EDGE_PX;
+
 export const ProtectionLimitsSchema = z
   .object({
     requestTimeoutMs: z.number().int().positive().default(120000),
@@ -231,7 +236,8 @@ export const ProtectionLimitsSchema = z
     maxToolCalls: z.number().int().positive().default(60),
     perToolTimeoutMs: z.number().int().positive().default(60000),
     maxOutputBytes: z.number().int().positive().default(262144),
-    maxImagePixels: z.number().int().positive().default(16777216),
+    // Total pixel count (width × height), not an edge length; the default is 4096 × 4096.
+    maxImagePixels: z.number().int().positive().default(DEFAULT_MAX_IMAGE_PIXELS),
   })
   .strict();
 export type ProtectionLimits = z.infer<typeof ProtectionLimitsSchema>;
