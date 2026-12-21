@@ -2,6 +2,7 @@
   "name": "meiko-test-bench",
   "version": "0.1.0",
   "private": true,
+  "workspaces": ["web"],
   "type": "module",
   "description": "Meiko Test-Bench: a TypeScript multi-subject model evaluation harness built on Pi, with separate without-tool and with-tool results.",
   "license": "MIT",

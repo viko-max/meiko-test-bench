@@ -1,6 +1,9 @@
 # Dependencies and generated output
 /node_modules/
 /dist/
+web/node_modules
+web/dist
+web/coverage
 *.tsbuildinfo
 /pyenv/.venv/
 __pycache__/
