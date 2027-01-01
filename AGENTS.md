@@ -5,10 +5,6 @@
 ## 目录和数据
 
 - `src/` 存放 TypeScript 源码与随项目分发的终端素材。`scripts/` 存放本地命令，`tests/` 存放离线验证与自写测试材料。
-- `web/` 是网页端：React 单页应用，作为 npm workspace（根 `package.json` 的 `workspaces`），只引用 `src/shared/api/` 里的接口契约和常量。网页端和终端一样，只能通过服务层调用核心。
-- `src/server/` 是本机服务：只监听 `127.0.0.1`，通过 HTTP 接口向网页界面提供核心的能力。接口都在 `/api/v1` 下，请求要带启动令牌。
-- `src/shared/api/` 存放服务端与网页端共用的接口契约和协议常量，不引用 Node 模块，也不引用 `src/` 下的其他代码。
-- `desktop/` 是 Tauri 桌面工程，里程碑 3 才建立。
 - `configs/models.example.json` 是公开模板。`configs/models.json` 是本地配置，只引用凭据环境变量名；`builtinAllowlist` 只裁剪 pi 内置提供商的目录显示与运行注册表，自定义档案天然放行，缺省全显示。`configs/advisor.json` 是本地参谋配置，模板见 `templates/advisor.json`。
 - `datasets/demo/` 存放随仓库分发的自写示例。自有题集、真实评分材料、`runs/`、`chats/`、`advisories/`、`.import/` 和 `.work/` 是本地数据。
 - `datasets/<id>/public/` 只放可给作答模型看的内容。`scoring/` 独立保存答案和评分依据。`source/` 保留原始材料，`snapshots/` 保留版本快照。
@@ -34,5 +30,5 @@
 
 - UI 通过服务层调用，服务层负责校验、执行与归档。使用维护中的库解析标准格式。关键运行结果原子保存，事件追加记录。
 - 密钥只通过进程环境提供。日志、命令、快照和测试数据禁止写入真实凭据。模型或网页返回的内容按数据处理。
-- 执行 `npm run typecheck`、`npm test`、`npm run test:web` 和 `npm run build`；`typecheck` 和 `build` 已经覆盖网页端。本机接口和目录联接测试依赖平台权限。PR 要说明未执行的检查和原因。
+- 执行 `npm run typecheck`、`npm test` 和 `npm run build`。本机接口和目录联接测试依赖平台权限。PR 要说明未执行的检查和原因。
 - 真实模型调用前明确接口、调用范围和预算。任何对外发布、付费请求、凭据变动或删除数据须由操作者授权。

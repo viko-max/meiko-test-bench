@@ -62,34 +62,6 @@ pyenv/.venv/bin/python -m pip install -r pyenv/requirements.txt
 
 吉祥物原帧为 640×640 透明 PNG。Kitty 支持的终端使用原帧，其他终端按可用空间使用 48 或 64 像素的真彩色半块。
 
-## 网页端
-
-网页端在浏览器里使用，页面和接口都由本机服务提供。本机服务只监听 `127.0.0.1`，每次启动生成一个启动令牌，打开的地址末尾带有这个令牌，请勿转发给他人。
-
-```powershell
-npm run web
-```
-
-第一次运行或网页产物缺失时会先自动构建；产物已存在时不会重新构建，需要时先运行 `npm run build`。随后默认浏览器打开页面，本机服务一直运行到在终端按 Ctrl+C，或在网页里点「退出」。无论 `npm run web` 还是 `npm run web:dev`，浏览器无法自动打开时，终端都会把完整的访问地址（含令牌）打印一次，便于手动复制打开；这一次的终端输出请勿分享或转发，重启服务即可换取新的令牌。数据目录默认是项目目录本身，也可以指定其他文件夹：
-
-```powershell
-npm run web -- --data-dir "<路径>"
-```
-
-开发网页端时用开发模式。它同时启动本机服务和 Vite 的开发服务，页面由 Vite 提供、接口请求转给本机服务，改动网页源码后页面热更新：
-
-```powershell
-npm run web:dev
-```
-
-网页端的测试用单独的命令，CI 会一并运行：
-
-```powershell
-npm run test:web
-```
-
-网页端支持最近两个大版本的 Chrome、Edge、Safari、Firefox。现在的网页端只显示版本和数据目录这两项基本信息，可以切换浅色、深色主题，并能退出本机服务。运行列表、图表、逐题下钻、导出报告等要到后续版本才有。
-
 ## 重评分
 
 规则判分升级后，已有运行里的旧成绩不会被自动改写。需要按新规则更新某次旧运行时，对它执行重评分：
@@ -107,7 +79,6 @@ npx tsx scripts/regrade.ts --run-ids "<runId>" --mode without_tool --dataset dat
 ```powershell
 npm run typecheck
 npm test
-npm run test:web
 npm run build
 ```
 
