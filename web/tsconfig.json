@@ -9,15 +9,19 @@
     ],
     "module": "ESNext",
     "moduleResolution": "bundler",
+    "paths": {
+      "@shared/*": ["../src/shared/api/*"]
+    },
     "jsx": "react-jsx",
-    "rootDir": ".",
+    "rootDir": "..",
     "outDir": "dist",
     "declaration": false,
     "declarationMap": false,
     "sourceMap": false,
     "noEmit": true,
     "types": [
-      "vite/client"
+      "vite/client",
+      "node"
     ]
   },
   "include": [

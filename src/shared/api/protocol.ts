@@ -12,10 +12,16 @@ export const TOKEN_FRAGMENT_PARAM = "token";
 /** 未授权（启动令牌缺失或不正确）的 HTTP 状态码；服务端回 401 和网页端识别 401 都用它。 */
 export const HTTP_STATUS_UNAUTHORIZED = 401;
 
-/** 把相对接口路径拼到统一前缀下，避免出现重复或缺失的斜杠。 */
+/**
+ * 把接口路径拼到统一前缀下，避免出现重复或缺失的斜杠。
+ * 传入的路径已经是完整接口路径（等于 API_PREFIX，或在其之下）时原样返回，不再拼前缀；
+ * 所以 META_PATH、EXIT_PATH 这类常量可以直接交给 apiRequest。
+ */
 export function buildApiPath(path: string): string {
-  const trimmed = path.replace(/^\/+/, "");
-  return trimmed.length === 0 ? API_PREFIX : `${API_PREFIX}/${trimmed}`;
+  const normalized = `/${path.replace(/^\/+/, "")}`;
+  if (normalized === "/") return API_PREFIX;
+  if (normalized === API_PREFIX || normalized.startsWith(`${API_PREFIX}/`)) return normalized;
+  return `${API_PREFIX}${normalized}`;
 }
 
 /**

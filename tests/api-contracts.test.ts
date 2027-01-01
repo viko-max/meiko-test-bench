@@ -67,6 +67,21 @@ describe("共享协议常量", () => {
     expect(buildApiPath("")).toBe("/api/v1");
   });
 
+  it("buildApiPath 接受已经带前缀的完整接口路径，不再重复拼前缀", () => {
+    expect(buildApiPath("/api/v1/meta")).toBe("/api/v1/meta");
+    expect(buildApiPath("api/v1/meta")).toBe("/api/v1/meta");
+    expect(buildApiPath("/api/v1")).toBe("/api/v1");
+    expect(buildApiPath("api/v1")).toBe("/api/v1");
+    // META_PATH、EXIT_PATH 这类常量本身就是完整路径，可以直接交给 apiRequest。
+    expect(buildApiPath(META_PATH)).toBe(META_PATH);
+    expect(buildApiPath(EXIT_PATH)).toBe(EXIT_PATH);
+  });
+
+  it("buildApiPath 只把前缀本身或前缀之下的路径当作完整路径，其余照旧拼前缀", () => {
+    expect(buildApiPath("/api/v10/meta")).toBe("/api/v1/api/v10/meta");
+    expect(buildApiPath("/api/meta")).toBe("/api/v1/api/meta");
+  });
+
   it("未授权的 HTTP 状态码只定义一次且固定为 401", () => {
     expect(HTTP_STATUS_UNAUTHORIZED).toBe(401);
     expect(new ApiUnauthorizedError().status).toBe(HTTP_STATUS_UNAUTHORIZED);
