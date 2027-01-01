@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmp } from "./helpers/tmp.js";
 import { createModels, fauxAssistantMessage, fauxProvider } from "@earendil-works/pi-ai";
-import { ModelProfileSchema, ProtectionLimitsSchema, PublicQuestionSchema } from "../src/shared/contracts.js";
+import { ModelProfileSchema, ProtectionLimitsSchema, PublicQuestionSchema } from "../src/shared/api/contracts.js";
 import { acquireExecutionLease, assertExecutionLease, withExecutionLease, type ExecutionLease } from "../src/runner/execution-lock.js";
 import { runBatch, type BatchParams } from "../src/runner/batch.js";
 import { runOneTrial } from "../src/runner/trial-service.js";

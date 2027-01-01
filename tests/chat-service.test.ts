@@ -5,7 +5,7 @@ import { tmp } from "./helpers/tmp.js";
 import { createAssistantMessageEventStream, createModels, fauxProvider, fauxAssistantMessage, fauxToolCall, normalizeContext, type SimpleStreamOptions } from "@earendil-works/pi-ai";
 import { ChatService } from "../src/service/chat-service.js";
 import { ChatConfigSchema, type ChatConfig, type ChatSession } from "../src/shared/chat.js";
-import { ModelProfileSchema } from "../src/shared/contracts.js";
+import { ModelProfileSchema } from "../src/shared/api/contracts.js";
 import { sha256OfJsonable } from "../src/shared/hashing.js";
 import * as json from "../src/shared/json.js";
 import { BatchTokenBudget } from "../src/runner/batch-budget.js";

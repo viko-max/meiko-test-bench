@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import type { AgentTool } from "@earendil-works/pi-agent-core";
-import { DEFAULT_MAX_IMAGE_PIXELS } from "../src/shared/contracts.js";
+import { DEFAULT_MAX_IMAGE_PIXELS } from "../src/shared/api/contracts.js";
 import { loadLimits } from "../src/config/limits.js";
 import { makeToolContext } from "../src/tools/index.js";
 import { tmp } from "./helpers/tmp.js";

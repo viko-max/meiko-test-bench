@@ -6,6 +6,9 @@ import { describe, expect, it } from "vitest";
 /**
  * 依赖方向的守护：网页端只允许引用 src/ 下的共享接口契约（src/shared/api），
  * 不引用 src/ 下其它 Node 侧代码，也不把终端里的大图和动画素材带进来。
+ * 反向同样守护：src/shared/api 不引用 Node 模块，也不引用共享目录之外的
+ * 核心代码（值导入）；为了把核心的普通接口类型（如 ModeReport）对齐进 schema，
+ * 类型-only 导入是例外——它在编译后被擦除，不进入运行时的模块图。
  */
 
 // 用 node:url 的 URL，而不是全局的 URL：happy-dom 会替换全局的 URL，它和 fileURLToPath 不兼容。
@@ -88,6 +91,46 @@ function findNodeImports(files: readonly SourceFile[]): string[] {
   return found;
 }
 
+/** 类型-only 导入说明符（import type / export type 语句）：运行时会被擦除，不进入模块图。 */
+const TYPE_ONLY_IMPORT_PATTERNS: readonly RegExp[] = [
+  /\bimport\s+type\s+[^;]*?\bfrom\s*["']([^"']+)["']/g,
+  /\bexport\s+type\s+[^;]*?\bfrom\s*["']([^"']+)["']/g,
+];
+
+/**
+ * src/shared/api 自身的越界导入。Node 模块一律不许；相对的值导入只能落在共享目录内；
+ * 类型-only 导入例外，允许指向仓库 src/ 下的其它文件（对齐核心的类型定义）。
+ */
+function findSharedApiViolations(files: readonly SourceFile[]): string[] {
+  const violations: string[] = [];
+  for (const { file, source } of files) {
+    const typeOnly = new Set<string>();
+    for (const pattern of TYPE_ONLY_IMPORT_PATTERNS) {
+      for (const match of source.matchAll(pattern)) {
+        if (match[1] !== undefined) typeOnly.add(match[1]);
+      }
+    }
+    for (const pattern of IMPORT_PATTERNS) {
+      for (const match of source.matchAll(pattern)) {
+        const specifier = match[1];
+        if (specifier === undefined) continue;
+        if (specifier.startsWith("node:")) {
+          violations.push(`${relative(REPO_DIR, file)} -> ${specifier}`);
+          continue;
+        }
+        if (!specifier.startsWith(".")) continue; // zod 之类的依赖包不受目录限制。
+        const target = resolve(dirname(file), specifier);
+        if (typeOnly.has(specifier)) {
+          if (!isInside(resolve(REPO_DIR, "src"), target)) violations.push(`${relative(REPO_DIR, file)} -> ${specifier}`);
+          continue;
+        }
+        if (!isInside(SHARED_API_DIR, target)) violations.push(`${relative(REPO_DIR, file)} -> ${specifier}`);
+      }
+    }
+  }
+  return violations;
+}
+
 const toSourceFiles = (files: readonly string[]): SourceFile[] =>
   files.map((file) => ({ file, source: readFileSync(file, "utf8") }));
 
@@ -107,7 +150,7 @@ describe("依赖方向", () => {
   // 示例里的 web/src/sample.ts 并不真实存在，只是用来演算相对路径的假想位置：从它出发 ../../ 正好到仓库根目录。
   const sample = resolve(SOURCE_DIR, "sample.ts");
   const outside = "../../src/tui/main";
-  const contractOutsideApi = "../../src/shared/contracts";
+  const contractOutsideApi = "../../src/shared/ids";
   const shared = "../../src/shared/api/protocol";
   const inside = "../constants";
 
@@ -132,6 +175,31 @@ describe("依赖方向", () => {
     // 先进 web/assets，再上两级到仓库根，最后进 src/tui。
     const sneaky = "../assets/../../src/tui/meiko-mascot.png";
     expect(findForbiddenImports([{ file: sample, source: `import img from "${sneaky}"` }])).toHaveLength(1);
+  });
+});
+
+describe("src/shared/api 的依赖方向", () => {
+  const sharedApiFiles = toSourceFiles(listSourceFiles(SHARED_API_DIR));
+
+  it("共享接口契约不导入 Node 模块，相对的值导入只落在共享目录内", () => {
+    expect(sharedApiFiles.length).toBeGreaterThan(0);
+    expect(findSharedApiViolations(sharedApiFiles)).toEqual([]);
+  });
+
+  // 同样用模板拼出说明符，避免示例被当成真的导入。
+  // 假想的 src/shared/api/sample.ts 并不真实存在，只是用来演算相对路径。
+  const apiSample = resolve(SHARED_API_DIR, "sample.ts");
+  const coreValueImport = "../../tui/main";
+  const coreTypeImport = "../../reporting/report.js";
+
+  it("类型-only 导入可以指向 src/ 下其它文件，值导入和 Node 模块不行", () => {
+    expect(findSharedApiViolations([{ file: apiSample, source: `import x from "${coreValueImport}"` }])).toHaveLength(1);
+    expect(
+      findSharedApiViolations([{ file: apiSample, source: `import type { ModeReport } from "${coreTypeImport}"` }]),
+    ).toEqual([]);
+    expect(findSharedApiViolations([{ file: apiSample, source: `import { readFileSync } from "node:fs"` }])).toHaveLength(1);
+    expect(findSharedApiViolations([{ file: apiSample, source: `import type { Stats } from "node:fs"` }])).toHaveLength(1);
+    expect(findSharedApiViolations([{ file: apiSample, source: `import { z } from "zod"` }])).toEqual([]);
   });
 });
 

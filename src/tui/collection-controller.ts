@@ -11,7 +11,7 @@ import { assertNoCredentials } from "../shared/creds.js";
 import { sha256OfJsonable } from "../shared/hashing.js";
 import { writeJsonAtomic } from "../shared/json.js";
 import { resolveModel, type Registry } from "../providers/pi-adapter.js";
-import { summarizeRequests } from "../shared/metrics.js";
+import { summarizeRequests } from "../shared/api/metrics.js";
 
 const MEMORY_SEARCH = "MEIKO_SESSION_ANYSEARCH_KEY";
 export interface CollectionModelChoice { profileId: string; modelId: string; label: string; baseUrl: string }

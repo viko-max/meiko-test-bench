@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach } from "vitest";
 import { listProviderGroups, createMergedRegistry, synthesizeBuiltinProfile } from "../src/providers/pi-catalog.js";
 import { loadModelsConfig } from "../src/providers/models-config.js";
 import { resolveModel } from "../src/providers/pi-adapter.js";
-import { ModelProfileSchema } from "../src/shared/contracts.js";
+import { ModelProfileSchema } from "../src/shared/api/contracts.js";
 
 const cfg = loadModelsConfig("configs/models.example.json");
 

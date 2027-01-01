@@ -1,7 +1,7 @@
 import { BlockList, isIP } from "node:net";
 import { lookup } from "node:dns/promises";
 import { z } from "zod";
-import { EnvVarNameSchema } from "../shared/contracts.js";
+import { EnvVarNameSchema } from "../shared/api/contracts.js";
 import { assertNoCredentials } from "../shared/creds.js";
 
 export const ANYSEARCH_VERSION = "3.1.1";

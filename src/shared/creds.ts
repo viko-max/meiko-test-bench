@@ -5,7 +5,7 @@
  * Environment variable NAMES (e.g. PI_EXAM_STEPFUN_API_KEY) are values under an
  * `envVars` key and must NOT be flagged.
  */
-import { CredentialInConfigError } from "./errors.js";
+import { CredentialInConfigError } from "./api/errors.js";
 
 const VALUE_PATTERNS: Array<[string, RegExp]> = [
   ["anysearch", /\bas_sk_[A-Za-z0-9_-]{16,}/],

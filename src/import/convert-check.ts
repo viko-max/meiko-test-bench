@@ -12,7 +12,7 @@ import { dirname } from "node:path";
 import type { DraftDataset, DraftScoring } from "./import-service.js";
 import { mixedScoringContent, publicQuestion, scoringSpec, validateImportId } from "./validation.js";
 import { resolvePublicAttachment } from "../tools/paths.js";
-import { ScoringSpecSchema } from "../shared/contracts.js";
+import { ScoringSpecSchema } from "../shared/api/contracts.js";
 import { assertScoring } from "../grading/scoring.js";
 import { buildUserContent } from "../runner/prompt.js";
 

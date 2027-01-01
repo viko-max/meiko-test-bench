@@ -3,8 +3,8 @@
  * client consumes EVENTS, not parsed log strings. The service layer and the UI
  * share this vocabulary; business logic stays out of the interface.
  */
-import type { AnswerMode, ExecutionStatus, GradingStatus, TerminationCause } from "../shared/contracts.js";
-import type { RequestMetrics, TrialMetrics } from "../shared/metrics.js";
+import type { AnswerMode, ExecutionStatus, GradingStatus, TerminationCause } from "../shared/api/contracts.js";
+import type { RequestMetrics, TrialMetrics } from "../shared/api/metrics.js";
 import type { BudgetSnapshot } from "./batch-budget.js";
 
 export type TaskEvent =

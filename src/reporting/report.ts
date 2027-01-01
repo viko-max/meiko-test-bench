@@ -6,8 +6,8 @@
  * preliminary, pending-review, unscored and failed records are shown but NOT
  * silently zeroed or dropped. Planned max is shown so incompleteness is visible.
  */
-import type { AnswerKind, AnswerMode, ExecutionStatus, Grade, GradingStatus, PublicQuestion, ScoringSpec, Trial } from "../shared/contracts.js";
-import { summarizeRequests, type MetricsSummary } from "../shared/metrics.js";
+import type { AnswerKind, AnswerMode, ExecutionStatus, Grade, GradingStatus, PublicQuestion, ScoringSpec, Trial } from "../shared/api/contracts.js";
+import { summarizeRequests, type MetricsSummary } from "../shared/api/metrics.js";
 import { gradeIsStale } from "../grading/grade.js";
 import { OFFLINE_DEMO_LABEL, OFFLINE_DEMO_PROVIDER } from "../shared/offline-demo.js";
 

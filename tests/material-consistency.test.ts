@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import sharp from "sharp";
 import { tmp } from "./helpers/tmp.js";
-import { PublicQuestionSchema, ScoringSpecSchema, TrialSchema } from "../src/shared/contracts.js";
+import { PublicQuestionSchema, ScoringSpecSchema, TrialSchema } from "../src/shared/api/contracts.js";
 import { gradeTrial, gradeIsStale } from "../src/grading/grade.js";
 import { assertScoring } from "../src/grading/scoring.js";
 import { buildModeReport } from "../src/reporting/report.js";

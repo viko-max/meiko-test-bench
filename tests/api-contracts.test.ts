@@ -7,10 +7,14 @@ import {
   TOKEN_FRAGMENT_PARAM,
   META_PATH,
   EXIT_PATH,
+  RUNS_PATH,
   HTTP_STATUS_UNAUTHORIZED,
   buildApiPath,
   appendTokenFragment,
   readTokenFragment,
+  buildRunPath,
+  buildTrialPath,
+  RunIdSchema,
   MetaResponseSchema,
   ApiErrorCodeSchema,
   ApiErrorResponseSchema,
@@ -21,7 +25,24 @@ import {
   ApiUnauthorizedError,
   ApiResponseValidationError,
   isUnauthorizedError,
+  AnswerMode,
+  ExecutionStatus,
+  GradingStatus,
+  TerminationCauseSchema,
+  ModeReportSchema,
+  RunSummarySchema,
+  RunListQuerySchema,
+  RunListResponseSchema,
+  RunDetailSchema,
+  QuestionDetailSchema,
+  ANSWER_MODE_LABELS,
+  EXECUTION_STATUS_LABELS,
+  GRADING_STATUS_LABELS,
+  TERMINATION_CAUSE_LABELS,
+  UNSCORED_GRADE_LABEL,
+  STALE_GRADE_LABEL,
   type MetaResponse,
+  type ModeReportParsed,
 } from "../src/shared/api/index.js";
 
 const validMeta: MetaResponse = {
@@ -367,5 +388,310 @@ describe("apiRequest", () => {
   it("isUnauthorizedError 对普通错误和非错误值返回 false", () => {
     expect(isUnauthorizedError(new Error("x"))).toBe(false);
     expect(isUnauthorizedError(null)).toBe(false);
+  });
+});
+
+// ---------- 运行接口的路径常量与 RunIdSchema ----------
+
+describe("运行接口的路径常量", () => {
+  it("运行列表路径挂在统一前缀之下", () => {
+    expect(RUNS_PATH).toBe("/api/v1/runs");
+    expect(RUNS_PATH.startsWith(API_ROOT)).toBe(true);
+  });
+
+  it("buildRunPath / buildTrialPath 拼出运行与逐题答卷的接口路径，并编码标识符", () => {
+    const runId = "demo@1__xfyun-spark__spark-x2.6__0123456789__m1a2b3c4-d1e2f3a4";
+    const trialId = "acceleration__with_tool__0123456789ab__0";
+    expect(buildRunPath(runId)).toBe(`/api/v1/runs/${encodeURIComponent(runId)}`);
+    expect(buildRunPath(runId)).toBe("/api/v1/runs/demo%401__xfyun-spark__spark-x2.6__0123456789__m1a2b3c4-d1e2f3a4");
+    expect(buildTrialPath(runId, trialId)).toBe(
+      `/api/v1/runs/${encodeURIComponent(runId)}/trials/${encodeURIComponent(trialId)}`,
+    );
+  });
+});
+
+describe("RunIdSchema", () => {
+  // 真实格式：deriveRunId 给 datasetId@datasetVersion__provider__modelId__10位十六进制摘要，
+  // batch 再追加 __批次后缀（base36 时间戳-8位十六进制）。
+  it("接受 deriveRunId 的真实格式（带或不带批次后缀）", () => {
+    expect(RunIdSchema.safeParse("demo@1__xfyun-spark__spark-x2.6__0123456789__m1a2b3c4-d1e2f3a4").success).toBe(true);
+    expect(RunIdSchema.safeParse("demo@1__xfyun-spark__spark-x2.6__0123456789").success).toBe(true);
+    expect(
+      RunIdSchema.safeParse("my-set.v2@v1.0.0__meiko-offline-demo__advisor-scripted-v1__abcdef0123__1m2n3o4p-abcdef01")
+        .success,
+    ).toBe(true);
+  });
+
+  it("拒绝不是真实格式的目录名", () => {
+    expect(RunIdSchema.safeParse("run-1").success).toBe(false); // 没有 @ 段
+    expect(RunIdSchema.safeParse("demo@1__p__m__xyz").success).toBe(false); // 摘要不是 10 位十六进制
+    expect(RunIdSchema.safeParse("demo@1__p__m__0123456789__后缀").success).toBe(false); // 批次后缀格式不对
+    expect(RunIdSchema.safeParse("../escape@1__p__m__0123456789").success).toBe(false); // datasetId 不合法
+  });
+});
+
+// ---------- ModeReportSchema ----------
+
+/** 按 buildModeReport 的真实输出形状手写的一份报告（离线演示式的双模式运行）。 */
+const reportFixture: ModeReportParsed = {
+  mode: "with_tool",
+  offlineDemo: true,
+  totals: { confirmedRaw: 8.5, confirmedMax: 10, plannedMax: 12 },
+  coverage: { "exec:completed": 5, "exec:pending": 1, "grade:rule_graded": 4, "grade:unscored": 2 },
+  bySubject: { 物理: { raw: 5.5, max: 6, counted: 3 } },
+  byAnswerKind: { numeric_unit: { raw: 5.5, max: 6, counted: 3 } },
+  perQuestion: [
+    {
+      questionId: "acceleration",
+      subject: "物理",
+      answerKind: "numeric_unit",
+      executionStatus: "completed",
+      gradingStatus: "rule_graded",
+      rawScore: 4,
+      maxScore: 5,
+    },
+    { questionId: "essay", subject: "语文", answerKind: "open", executionStatus: "pending", gradingStatus: "unscored", maxScore: 6 },
+    {
+      questionId: "mystery",
+      subject: "unknown",
+      answerKind: "unknown",
+      executionStatus: "outcome_unknown",
+      gradingStatus: "ungraded",
+    },
+  ],
+  metrics: {
+    recordedTrials: 5,
+    totalTrials: 6,
+    summary: {
+      requests: 5,
+      incompleteRequests: 1,
+      tokens: {
+        input: { value: 1200, known: 5, total: 5 },
+        uncachedInput: { value: 900, known: 5, total: 5 },
+        output: { value: 340, known: 4, total: 5 },
+        reasoning: { value: null, known: 0, total: 5 },
+        cacheRead: { value: 100, known: 2, total: 5 },
+        cacheWrite: { value: null, known: 0, total: 5 },
+        totalTokens: { value: 1540, known: 4, total: 5 },
+      },
+      cacheHitRate: 0.083,
+      requestTps: 12.5,
+      batchTps: 10.2,
+      firstOutputMs: 430,
+      firstOutputKnown: 4,
+    },
+  },
+};
+
+describe("ModeReportSchema", () => {
+  it("接受 buildModeReport 的真实报告形状", () => {
+    expect(ModeReportSchema.parse(reportFixture)).toEqual(reportFixture);
+  });
+
+  it("offlineDemo 与 metrics 缺省也能解析（非离线、答卷全缺的运行）", () => {
+    const { offlineDemo, metrics, ...plain } = reportFixture;
+    expect(ModeReportSchema.parse(plain)).toEqual(plain);
+    expect(offlineDemo).toBe(true); // 让删掉的字段不落空
+  });
+
+  it("缺 totals 被拒", () => {
+    const { totals, ...withoutTotals } = reportFixture;
+    expect(totals.confirmedRaw).toBe(8.5); // 让解构不落空
+    expect(() => ModeReportSchema.parse(withoutTotals)).toThrow();
+  });
+
+  it("逐题行的 unscored/unknown 取值、未知覆盖键都接受，多余字段拒绝", () => {
+    expect(ModeReportSchema.safeParse(reportFixture).success).toBe(true);
+    expect(() => ModeReportSchema.parse({ ...reportFixture, extra: 1 })).toThrow();
+    expect(() => ModeReportSchema.parse({ ...reportFixture, totals: { ...reportFixture.totals, extra: 1 } })).toThrow();
+    expect(
+      ModeReportSchema.safeParse({
+        ...reportFixture,
+        perQuestion: [{ ...reportFixture.perQuestion[0]!, gradingStatus: "unscored" }],
+      }).success,
+    ).toBe(true);
+  });
+});
+
+// ---------- 运行列表与详情的 schema ----------
+
+/** 单个运行的完整摘要（一个运行目录就是一种模式的一次执行）。 */
+const runSummaryFixture = {
+  runId: "demo@1__xfyun-spark__spark-x2.6__0123456789__m1a2b3c4-d1e2f3a4",
+  datasetId: "demo",
+  datasetVersion: "1",
+  provider: "xfyun-spark",
+  modelId: "spark-x2.6",
+  modelDisplayName: "Spark X2.6",
+  mode: "without_tool",
+  startedAt: "2027-01-01T08:00:00.000+08:00",
+  trialCount: 6,
+  plannedQuestionCount: 6,
+  hasReport: true,
+  hasInterruptedTrials: false,
+  totals: { confirmedRaw: 8, confirmedMax: 10, plannedMax: 12 },
+};
+
+/** 列表行里单个模式那一列的内容（RunModeSummary，没有测评级字段）。 */
+const runModeFixture = {
+  runId: runSummaryFixture.runId,
+  mode: runSummaryFixture.mode,
+  startedAt: runSummaryFixture.startedAt,
+  trialCount: runSummaryFixture.trialCount,
+  hasReport: runSummaryFixture.hasReport,
+  hasInterruptedTrials: runSummaryFixture.hasInterruptedTrials,
+  totals: runSummaryFixture.totals,
+};
+
+describe("RunSummarySchema 与运行列表响应", () => {
+  it("接受单个运行的摘要；报告没生成时 totals 可以缺失", () => {
+    expect(RunSummarySchema.parse(runSummaryFixture)).toEqual(runSummaryFixture);
+    const { totals, ...withoutReport } = runSummaryFixture;
+    expect(totals.confirmedMax).toBe(10); // 让解构不落空
+    const parsed = RunSummarySchema.parse(withoutReport);
+    expect(parsed.totals).toBeUndefined();
+    expect(parsed.hasReport).toBe(true);
+  });
+
+  it("一行测评摘要带两种模式（缺报告的模式为 null）", () => {
+    const assessment = {
+      datasetId: "demo",
+      datasetVersion: "1",
+      provider: "xfyun-spark",
+      modelId: "spark-x2.6",
+      modelDisplayName: "Spark X2.6",
+      plannedQuestionCount: 6,
+      modes: { without_tool: runModeFixture, with_tool: null },
+    };
+    const response = { indexReady: true, runs: [assessment], generatedAt: "2027-01-01T08:05:00.000Z" };
+    expect(RunListResponseSchema.parse(response)).toEqual(response);
+  });
+
+  it("modes 里缺一种模式、indexReady 或 generatedAt 缺失被拒", () => {
+    const assessment = {
+      datasetId: "demo",
+      datasetVersion: "1",
+      provider: "xfyun-spark",
+      modelId: "spark-x2.6",
+      modelDisplayName: "Spark X2.6",
+      plannedQuestionCount: 6,
+      modes: { without_tool: runModeFixture },
+    };
+    expect(() =>
+      RunListResponseSchema.parse({ indexReady: true, runs: [assessment], generatedAt: "2027-01-01T08:05:00.000Z" }),
+    ).toThrow();
+    expect(() => RunListResponseSchema.parse({ runs: [], generatedAt: "2027-01-01T08:05:00.000Z" })).toThrow();
+    expect(() => RunListResponseSchema.parse({ indexReady: true, runs: [] })).toThrow();
+  });
+
+  it("列表查询参数接受筛选组合，拒绝未知模式与空的 modelId", () => {
+    expect(RunListQuerySchema.parse({})).toEqual({});
+    expect(RunListQuerySchema.parse({ datasetId: "demo", mode: "with_tool", modelId: "spark-x2.6" })).toEqual({
+      datasetId: "demo",
+      mode: "with_tool",
+      modelId: "spark-x2.6",
+    });
+    expect(RunListQuerySchema.safeParse({ mode: "no_such_mode" }).success).toBe(false);
+    expect(RunListQuerySchema.safeParse({ modelId: "" }).success).toBe(false);
+    expect(RunListQuerySchema.safeParse({ extra: 1 }).success).toBe(false);
+  });
+});
+
+describe("RunDetailSchema 与 QuestionDetailSchema", () => {
+  it("运行详情接受清单字段、完整报告和兄弟运行（无兄弟为 null）", () => {
+    const detail = {
+      runId: "demo@1__meiko-offline-demo__advisor-scripted-v1__0123456789__aa11bb22-cc33dd44",
+      datasetId: "demo",
+      datasetVersion: "1",
+      provider: "meiko-offline-demo",
+      modelId: "advisor-scripted-v1",
+      mode: "without_tool",
+      plannedMaxScore: 12,
+      startedAt: "2027-01-01T08:00:00.000Z",
+      plannedQuestionIds: ["acceleration", "essay"],
+      report: reportFixture,
+      sibling: {
+        runId: "demo@1__meiko-offline-demo__advisor-scripted-v1__fedcba9876__11aa22bb-33cc44dd",
+        totals: { confirmedRaw: 7, confirmedMax: 10, plannedMax: 12 },
+      },
+    };
+    expect(RunDetailSchema.parse(detail)).toEqual(detail);
+    expect(RunDetailSchema.parse({ ...detail, sibling: null }).sibling).toBeNull();
+    // 兄弟运行还没生成报告时 totals 缺失。
+    const { totals, ...siblingWithoutReport } = detail.sibling;
+    expect(totals.confirmedRaw).toBe(7); // 让解构不落空
+    const parsed = RunDetailSchema.parse({ ...detail, sibling: siblingWithoutReport });
+    expect(parsed.sibling?.totals).toBeUndefined();
+  });
+
+  it("逐题下钻接受题干、答卷、判分与工具调用摘要；grade 可为 null", () => {
+    const detail = {
+      question: {
+        id: "acceleration",
+        version: "1",
+        subject: "物理",
+        answerKind: "numeric_unit",
+        language: "zh",
+        tags: [],
+        stem: "# 加速度\n求小车的加速度。",
+        assets: [],
+      },
+      trial: {
+        trialId: "acceleration__with_tool__0123456789ab__0",
+        datasetId: "demo",
+        datasetVersion: "1",
+        questionId: "acceleration",
+        questionVersion: "1",
+        provider: "meiko-offline-demo",
+        modelId: "advisor-scripted-v1",
+        mode: "with_tool",
+        configDigest: "d".repeat(64),
+        promptVersion: "v1",
+        toolsVersion: "v1",
+        executionStatus: "completed",
+        truncated: false,
+        finalAnswerSheet: null,
+        stopReason: null,
+        terminationCause: "completed",
+        errorMessage: null,
+        gradingStatus: "rule_graded",
+      },
+      grade: null,
+      toolCalls: [{ name: "run_python", summary: "编译并运行了 1 段 TypeScript 脚本", errored: false }],
+    };
+    expect(QuestionDetailSchema.parse(detail)).toEqual(detail);
+  });
+});
+
+// ---------- 中文标签表 ----------
+
+describe("中文标签表", () => {
+  it("四种枚举的每个值都有非空中文标签", () => {
+    for (const mode of Object.values(AnswerMode.options)) {
+      expect(ANSWER_MODE_LABELS[mode]).toMatch(/\p{Script=Han}/u);
+    }
+    for (const status of Object.values(ExecutionStatus.options)) {
+      expect(EXECUTION_STATUS_LABELS[status]).toMatch(/\p{Script=Han}/u);
+    }
+    for (const status of Object.values(GradingStatus.options)) {
+      expect(GRADING_STATUS_LABELS[status]).toMatch(/\p{Script=Han}/u);
+    }
+    for (const cause of Object.values(TerminationCauseSchema.options)) {
+      expect(TERMINATION_CAUSE_LABELS[cause]).toMatch(/\p{Script=Han}/u);
+    }
+  });
+
+  it("终端额外保留的两个评分键也是中文（不属于 GradingStatus 枚举）", () => {
+    expect(UNSCORED_GRADE_LABEL).toMatch(/\p{Script=Han}/u);
+    expect(STALE_GRADE_LABEL).toMatch(/\p{Script=Han}/u);
+  });
+
+  it("两种模式的说法与 datasets/demo/README.md 一致", () => {
+    expect(ANSWER_MODE_LABELS.without_tool).toBe("纯文本模式");
+    expect(ANSWER_MODE_LABELS.with_tool).toBe("工具模式");
+  });
+
+  it("终端沿用同一份停止原因表（十三个值一一对应）", () => {
+    expect(Object.values(TerminationCauseSchema.options).sort()).toEqual(Object.keys(TERMINATION_CAUSE_LABELS).sort());
   });
 });

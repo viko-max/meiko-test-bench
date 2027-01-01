@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { tmp } from "./helpers/tmp.js";
 import { textOf, buildToolsByName } from "./helpers/tools.js";
 import sharp from "sharp";
-import { ProtectionLimitsSchema } from "../src/shared/contracts.js";
+import { ProtectionLimitsSchema } from "../src/shared/api/contracts.js";
 import { makeToolContext } from "../src/tools/index.js";
 import type { AgentTool } from "@earendil-works/pi-agent-core";
 

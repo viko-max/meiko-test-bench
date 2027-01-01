@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync, existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { tmp } from "./helpers/tmp.js";
 import { fauxProvider, fauxAssistantMessage, createModels } from "@earendil-works/pi-ai";
-import { ModelProfileSchema, type AnswerMode } from "../src/shared/contracts.js";
+import { ModelProfileSchema, type AnswerMode } from "../src/shared/api/contracts.js";
 import { runBatch, type BatchParams } from "../src/runner/batch.js";
 import type { Registry } from "../src/providers/pi-adapter.js";
 

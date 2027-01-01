@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { z } from "zod";
-import { ProtectionLimitsSchema, ThinkingLevelSchema } from "../shared/contracts.js";
+import { ProtectionLimitsSchema, ThinkingLevelSchema } from "../shared/api/contracts.js";
 import { assertNoCredentials } from "../shared/creds.js";
 import { writeJsonAtomic } from "../shared/json.js";
 import { BatchTokenLimitSchema } from "../runner/batch-budget.js";

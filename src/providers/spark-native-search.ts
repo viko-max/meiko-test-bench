@@ -9,7 +9,7 @@
  * 原生搜索参数注入已经构造好的请求载荷。文档核实只说明协议存在，不代表本
  * Harness 的真实搜索链路已经验收通过（AGENTS.md §10）。
  */
-import type { ModelProfile } from "../shared/contracts.js";
+import type { ModelProfile } from "../shared/api/contracts.js";
 
 export const SPARK_PROFILE_ID = "spark";
 export const SPARK_PROVIDER_ID = "xfyun-spark";

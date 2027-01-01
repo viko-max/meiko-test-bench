@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { createRegistry } from "../src/providers/pi-adapter.js";
-import { ModelsConfigSchema } from "../src/shared/contracts.js";
+import { ModelsConfigSchema } from "../src/shared/api/contracts.js";
 
 const profile = (id: string, provider: string, baseUrl: string) => ({
   id,

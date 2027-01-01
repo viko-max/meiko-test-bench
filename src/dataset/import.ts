@@ -17,7 +17,7 @@ import {
   type PublicAsset,
   type PublicQuestion,
   type ScoringSpec,
-} from "../shared/contracts.js";
+} from "../shared/api/contracts.js";
 import { sha256OfText } from "../shared/hashing.js";
 import { mediaTypeForRef, parseOptionsFromBody, parseQuestionMarkdown } from "./parse.js";
 import { resolvePublicAttachment } from "../tools/paths.js";

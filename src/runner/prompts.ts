@@ -3,7 +3,7 @@
  * question and instruct autonomous, free-form answering with no web search and
  * no forced plan/review/tool-use. Tool descriptions are injected per mode.
  */
-import type { AnswerMode } from "../shared/contracts.js";
+import type { AnswerMode } from "../shared/api/contracts.js";
 
 export const PROMPT_VERSION = "v2";
 

@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { gradeTrial, gradeIsStale } from "../src/grading/grade.js";
 import { OBJECTIVE_GRADER_VERSION } from "../src/grading/objective.js";
 import { scoringDigest } from "../src/grading/scoring.js";
-import { GradeSchema, PublicQuestionSchema, ScoringSpecSchema, TrialSchema, type ScoringSpec } from "../src/shared/contracts.js";
+import { GradeSchema, PublicQuestionSchema, ScoringSpecSchema, TrialSchema, type ScoringSpec } from "../src/shared/api/contracts.js";
 
 const q = PublicQuestionSchema.parse({ id: "q", version: "1", subject: "m", answerKind: "single_choice", stem: "x", options: { A: "1", B: "2" }, assets: [] });
 const spec = (scoringVersion: string, reference = "B"): ScoringSpec =>

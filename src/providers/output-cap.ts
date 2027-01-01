@@ -1,5 +1,5 @@
 import { clampThinkingBudgetToAnswerRoom } from "@earendil-works/pi-ai/api/simple-options";
-import { LimitExceededError } from "../shared/errors.js";
+import { LimitExceededError } from "../shared/api/errors.js";
 
 /** SDK 可能把 thinking budget 加到输出上限；在最终请求对象中重新约束总输出。 */
 export function capOutputPayload(payload: unknown, cap: number): unknown {

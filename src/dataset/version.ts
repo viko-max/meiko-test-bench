@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
-import { VersionSchema } from "../shared/contracts.js";
+import { VersionSchema } from "../shared/api/contracts.js";
 import { resolvePublicAttachment } from "../tools/paths.js";
 
 export function readDatasetVersion(datasetDir: string, datasetId: string): string {

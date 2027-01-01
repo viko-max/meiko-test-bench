@@ -1,4 +1,4 @@
-import { ScoringSpecSchema, type PublicQuestion, type ScoringSpec } from "../shared/contracts.js";
+import { ScoringSpecSchema, type PublicQuestion, type ScoringSpec } from "../shared/api/contracts.js";
 import { sha256OfJsonable } from "../shared/hashing.js";
 
 export function scoringDigest(scoring: ScoringSpec): string {

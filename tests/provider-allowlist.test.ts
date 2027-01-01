@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { listProviderGroups, createMergedRegistry, synthesizeBuiltinProfile } from "../src/providers/pi-catalog.js";
 import { resolveModel } from "../src/providers/pi-adapter.js";
-import { ModelProfileSchema, ModelsConfigSchema, type ModelsConfig } from "../src/shared/contracts.js";
+import { ModelProfileSchema, ModelsConfigSchema, type ModelsConfig } from "../src/shared/api/contracts.js";
 
 const custom = ModelProfileSchema.parse({ id: "my-compat", displayName: "Custom", provider: "my-compat", api: "openai-completions",
   baseUrl: "https://example.invalid/v1", auth: { envVars: ["OFFLINE_ALLOWLIST_KEY"] }, models: [{ id: "my-model", name: "My", input: ["text"], contextWindow: 32768, maxTokens: 4096 }] });

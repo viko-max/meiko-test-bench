@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { gradeObjective } from "../src/grading/objective.js";
-import { PublicQuestionSchema, ScoringSpecSchema } from "../src/shared/contracts.js";
+import { PublicQuestionSchema, ScoringSpecSchema } from "../src/shared/api/contracts.js";
 
 // options A..J (supergpqa style)
 const opts: Record<string, string> = {};

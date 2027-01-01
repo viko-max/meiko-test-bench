@@ -10,7 +10,7 @@
 import type { Api, AssistantMessageEventStream, Model, Models, SimpleStreamOptions, TranscriptContext } from "@earendil-works/pi-ai";
 import type { StreamFn } from "@earendil-works/pi-agent-core";
 import { RequestScheduler } from "../runner/request-scheduler.js";
-import { ProtectionLimitsSchema } from "../shared/contracts.js";
+import { ProtectionLimitsSchema } from "../shared/api/contracts.js";
 import { watchStream } from "./stream-watchdog.js";
 
 export const EXAM_STREAM_MAX_RETRIES = 0;

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import sharp from "sharp";
 import { tmp } from "./helpers/tmp.js";
 import { createModels, fauxAssistantMessage, fauxProvider, fauxToolCall } from "@earendil-works/pi-ai";
-import { ModelProfileSchema } from "../src/shared/contracts.js";
+import { ModelProfileSchema } from "../src/shared/api/contracts.js";
 import { ImportService } from "../src/import/import-service.js";
 import { runBatch } from "../src/runner/batch.js";
 import { writeGradeFile } from "../src/runner/archive.js";

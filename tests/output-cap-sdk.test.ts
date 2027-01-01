@@ -6,7 +6,7 @@ import { fauxProvider, type Models } from "@earendil-works/pi-ai";
 import { streamSimple } from "@earendil-works/pi-ai/api/anthropic-messages";
 import { makeExamStreamFn } from "../src/providers/stream-fn.js";
 import { runOneTrial } from "../src/runner/trial-service.js";
-import { PublicQuestionSchema, RunSpecSchema } from "../src/shared/contracts.js";
+import { PublicQuestionSchema, RunSpecSchema } from "../src/shared/api/contracts.js";
 import { InMemoryTrialRecorder } from "../src/storage/recorder.js";
 
 it("真实 Anthropic SDK + Agent 将扩大的 thinking 输出重新限制，记录参数与本地服务器收到的一致", async () => {

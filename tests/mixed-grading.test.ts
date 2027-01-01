@@ -8,7 +8,7 @@ import {
   type PublicQuestion,
   type ScoringSpec,
   type Trial,
-} from "../src/shared/contracts.js";
+} from "../src/shared/api/contracts.js";
 
 const q = PublicQuestionSchema.parse({ id: "open-1", version: "1", subject: "physics", answerKind: "open", stem: "Explain why the sky is blue.", assets: [] });
 const scoring = ScoringSpecSchema.parse({ questionId: "open-1", questionVersion: "1", scoringVersion: "1", answerKind: "open", maxScore: 10, deterministicLocked: false });

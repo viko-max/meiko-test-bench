@@ -1,6 +1,6 @@
 import type { TaskStatus } from "../service/task-service.js";
 import type { MascotColorway } from "./mascot.js";
-import type { MetricsSummary } from "../shared/metrics.js";
+import type { MetricsSummary } from "../shared/api/metrics.js";
 
 export const MASCOT_ACCENTS: Record<MascotColorway, string> = {
   orange: "\x1b[38;2;111;211;204m",

@@ -10,11 +10,11 @@
  */
 import { Agent, type AgentTool, type StreamFn } from "@earendil-works/pi-agent-core";
 import type { Api, Message, Model } from "@earendil-works/pi-ai";
-import type { AnswerMode, ProtectionLimits, ThinkingLevel } from "../shared/contracts.js";
+import type { AnswerMode, ProtectionLimits, ThinkingLevel } from "../shared/api/contracts.js";
 import type { TrialRecorder } from "../storage/recorder.js";
 import type { LimitGuard } from "./limits.js";
 import { contextBudget } from "./context-budget.js";
-import { LimitExceededError } from "../shared/errors.js";
+import { LimitExceededError } from "../shared/api/errors.js";
 import { capOutputPayload } from "../providers/output-cap.js";
 
 export interface BuildAgentParams {

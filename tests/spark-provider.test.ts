@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { getSupportedThinkingLevels, normalizeContext, type SimpleStreamOptions } from "@earendil-works/pi-ai";
 import { createRegistry, resolveModel } from "../src/providers/pi-adapter.js";
 import { makeExamStreamFn } from "../src/providers/stream-fn.js";
-import { ModelsConfigSchema } from "../src/shared/contracts.js";
+import { ModelsConfigSchema } from "../src/shared/api/contracts.js";
 import { RequestMetricsCollector } from "../src/runner/request-metrics.js";
 
 const official = "https://maas-api.cn-huabei-1.xf-yun.com/v2";

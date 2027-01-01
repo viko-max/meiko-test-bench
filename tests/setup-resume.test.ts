@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { tmp } from "./helpers/tmp.js";
 import { createModels, fauxProvider, fauxAssistantMessage } from "@earendil-works/pi-ai";
 import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
-import { ModelProfileSchema, ProtectionLimitsSchema } from "../src/shared/contracts.js";
+import { ModelProfileSchema, ProtectionLimitsSchema } from "../src/shared/api/contracts.js";
 import { computeConfigDigest } from "../src/shared/ids.js";
 import { runBatch } from "../src/runner/batch.js";
 import { readManifest, writeManifest } from "../src/runner/answer-source.js";

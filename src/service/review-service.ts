@@ -13,7 +13,7 @@
  * against the CURRENT scoring basis (its maxScore + scoringVersion); out-of-range
  * scores are rejected; a stale human_confirmed grade re-enters the queue.
  */
-import { GradeSchema, type AnswerMode, type Grade, type GradeItem, type ScoringSpec, type Trial } from "../shared/contracts.js";
+import { GradeSchema, type AnswerMode, type Grade, type GradeItem, type ScoringSpec, type Trial } from "../shared/api/contracts.js";
 import { gradeIsStale } from "../grading/grade.js";
 import { assertScoring, scoringDigest } from "../grading/scoring.js";
 import { confirmGrade, gradeWithModel, type GraderCompletion } from "../grading/model-grader.js";
@@ -21,7 +21,7 @@ import { writeGradeFile } from "../runner/archive.js";
 import { loadValidAnswers, readManifest } from "../runner/answer-source.js";
 import { readArchivedTrial } from "../runner/archive.js";
 import { createHash } from "node:crypto";
-import type { PublicQuestion } from "../shared/contracts.js";
+import type { PublicQuestion } from "../shared/api/contracts.js";
 import { join } from "node:path";
 import { resolvePublicAttachment } from "../tools/paths.js";
 import { loadQuestionImage, type QuestionImage } from "./question-image.js";

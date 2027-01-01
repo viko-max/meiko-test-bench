@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { GradeSchema, type PublicQuestion, type ScoringSpec, type Trial } from "../shared/contracts.js";
+import { GradeSchema, type PublicQuestion, type ScoringSpec, type Trial } from "../shared/api/contracts.js";
 import { buildGraderPrompt } from "./model-grader.js";
 import { shortDigest } from "../shared/hashing.js";
 import { assertScoring, scoringDigest } from "./scoring.js";

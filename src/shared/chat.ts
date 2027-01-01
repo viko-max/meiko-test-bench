@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { IdentifierSchema, ThinkingLevelSchema } from "./contracts.js";
-import { TrialMetricsSchema } from "./metrics.js";
+import { IdentifierSchema, ThinkingLevelSchema } from "./api/contracts.js";
+import { TrialMetricsSchema } from "./api/metrics.js";
 
 const positive = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
 const count = z.number().finite().nonnegative();

@@ -6,7 +6,7 @@ import { createModels, fauxAssistantMessage, fauxProvider } from "@earendil-work
 import { ExamApp, SLOGAN } from "../src/tui/app.js";
 import { ExamTui } from "../src/tui/controller.js";
 import { TaskControlService } from "../src/service/task-service.js";
-import { ModelProfileSchema } from "../src/shared/contracts.js";
+import { ModelProfileSchema } from "../src/shared/api/contracts.js";
 import { runBatch } from "../src/runner/batch.js";
 import { readManifest } from "../src/runner/answer-source.js";
 import { visibleWidth, stripTerminalSequences, sliceByColumn } from "@earendil-works/pi-tui";

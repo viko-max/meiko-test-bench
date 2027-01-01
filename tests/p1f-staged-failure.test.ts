@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { tmp } from "./helpers/tmp.js";
 import { fauxProvider, fauxAssistantMessage, createModels, type Model } from "@earendil-works/pi-ai";
 import type { StreamFn } from "@earendil-works/pi-agent-core";
-import { ProtectionLimitsSchema, PublicQuestionSchema, type RunSpec } from "../src/shared/contracts.js";
+import { ProtectionLimitsSchema, PublicQuestionSchema, type RunSpec } from "../src/shared/api/contracts.js";
 import { makeExamStreamFn } from "../src/providers/stream-fn.js";
 import { runOneTrial } from "../src/runner/trial-service.js";
 

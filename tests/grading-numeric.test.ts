@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { ScoringSpecSchema } from "../src/shared/contracts.js";
+import { ScoringSpecSchema } from "../src/shared/api/contracts.js";
 import { gradeNumericUnit } from "../src/grading/objective.js";
 
 // ref = "6 N", accepted unit N (case-sensitive), tolerance 0.01.

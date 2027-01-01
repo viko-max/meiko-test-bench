@@ -4,9 +4,9 @@
  * so the user can inspect the model's solving process, tool calls and final
  * answer sheet — not just a score.
  */
-import type { PublicQuestion } from "../shared/contracts.js";
+import type { PublicQuestion } from "../shared/api/contracts.js";
 import { buildUserContent } from "../runner/prompt.js";
-import { summarizeRequests, TOKEN_FIELDS, TrialMetricsSchema, type MetricTotal } from "../shared/metrics.js";
+import { summarizeRequests, TOKEN_FIELDS, TrialMetricsSchema, type MetricTotal } from "../shared/api/metrics.js";
 
 interface Ev {
   type?: string;

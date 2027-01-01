@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { EnvVarNameSchema, IdentifierSchema, PublicQuestionSchema, ScoringSpecSchema, ThinkingLevelSchema, VersionSchema } from "./contracts.js";
-import { TrialMetricsSchema } from "./metrics.js";
+import { EnvVarNameSchema, IdentifierSchema, PublicQuestionSchema, ScoringSpecSchema, ThinkingLevelSchema, VersionSchema } from "./api/contracts.js";
+import { TrialMetricsSchema } from "./api/metrics.js";
 
 export const COLLECTION_WORKFLOW_VERSION = "collection-v2";
 const positive = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);

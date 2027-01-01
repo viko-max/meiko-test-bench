@@ -1,5 +1,5 @@
 /** Batch exam runner entry. PAID/network — requires --authorise-paid. */
-import type { AnswerMode } from "../src/shared/contracts.js";
+import type { AnswerMode } from "../src/shared/api/contracts.js";
 import { runBatch } from "../src/runner/batch.js";
 import { PROJECT_DEFAULTS } from "../src/config/defaults.js";
 

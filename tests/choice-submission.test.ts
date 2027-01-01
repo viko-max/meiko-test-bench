@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { gradeObjective } from "../src/grading/objective.js";
 import { gradeTrial } from "../src/grading/grade.js";
 import { confirmGrade } from "../src/grading/model-grader.js";
-import { GradeSchema, PublicQuestionSchema, ScoringSpecSchema, TrialSchema } from "../src/shared/contracts.js";
+import { GradeSchema, PublicQuestionSchema, ScoringSpecSchema, TrialSchema } from "../src/shared/api/contracts.js";
 
 const q = PublicQuestionSchema.parse({ id: "choice", version: "1", subject: "science", answerKind: "single_choice",
   stem: "Select an option.", assets: [], options: { A: "Reduced mobility", B: "Increased mobility", C: "No change", D: "Rise", E: "2", F: "3", G: "4", H: "5", I: "Exothermic", J: "1" } });

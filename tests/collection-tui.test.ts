@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { tmp } from "./helpers/tmp.js";
 import { createModels, fauxProvider, fauxAssistantMessage, fauxToolCall, type SimpleStreamOptions } from "@earendil-works/pi-ai";
 import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
-import { ModelProfileSchema } from "../src/shared/contracts.js";
+import { ModelProfileSchema } from "../src/shared/api/contracts.js";
 import { AnySearchClient } from "../src/providers/anysearch.js";
 import { sha256OfJsonable } from "../src/shared/hashing.js";
 import { ExamTui } from "../src/tui/controller.js";

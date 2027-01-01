@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { buildGraderPrompt, confirmGrade, gradeWithModel } from "../src/grading/model-grader.js";
-import { GradeSchema, PublicQuestionSchema, ScoringSpecSchema, TrialSchema } from "../src/shared/contracts.js";
+import { GradeSchema, PublicQuestionSchema, ScoringSpecSchema, TrialSchema } from "../src/shared/api/contracts.js";
 import type { GraderRequest } from "../src/grading/model-grader.js";
 
 const question = PublicQuestionSchema.parse({ id: "q1", version: "1", subject: "physics", answerKind: "open", stem: "共享材料：$F=ma$。", options: { A: "选项完整甲", B: "选项完整乙" }, parts: [{ label: "a", prompt: "第一小问完整文字" }, { label: "b", prompt: "第二小问完整文字" }], assets: [] });

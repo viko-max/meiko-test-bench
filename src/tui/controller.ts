@@ -13,8 +13,8 @@
  */
 import { existsSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
-import type { AnswerMode, Capability, ThinkingLevel } from "../shared/contracts.js";
-import { ProtectionLimitsSchema } from "../shared/contracts.js";
+import type { AnswerMode, Capability, ThinkingLevel } from "../shared/api/contracts.js";
+import { ProtectionLimitsSchema } from "../shared/api/contracts.js";
 import { getSupportedThinkingLevels } from "@earendil-works/pi-ai";
 import { importDataset } from "../dataset/import.js";
 import { mediaTypeForRef } from "../dataset/parse.js";

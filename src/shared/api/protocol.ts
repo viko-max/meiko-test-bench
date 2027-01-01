@@ -1,4 +1,5 @@
 /** 本机服务与网页端共用的接口协议常量；可变的值只在这里定义一次。 */
+import { z } from "zod";
 
 /** 所有接口共用的版本化前缀。 */
 export const API_PREFIX = "/api/v1";
@@ -66,3 +67,28 @@ export const META_PATH = buildApiPath("/meta");
 
 /** 退出接口路径（POST，无请求体）。 */
 export const EXIT_PATH = buildApiPath("/exit");
+
+/** 运行列表接口路径（GET，可带筛选查询参数）。 */
+export const RUNS_PATH = buildApiPath("/runs");
+
+/**
+ * 运行目录名的真实格式，来源是代码而不是猜测：
+ * src/shared/ids.ts 的 deriveRunId 生成 `<datasetId>@<datasetVersion>__<provider>__<modelId>__<10位十六进制摘要>`，
+ * src/runner/batch.ts 再追加 `__<批次后缀>`（批次后缀 = base36 时间戳-8位十六进制）。
+ * datasetId 和 datasetVersion 是小写 ASCII 标识符；@ 前的段就是 datasetId（终端用 runId.split("@")[0] 恢复它）。
+ */
+export const RUN_ID_PATTERN = /^[a-z0-9][a-z0-9_.-]{0,127}@[a-z0-9][a-z0-9_.-]{0,63}__[^/]+__[^/]+__[0-9a-f]{10}(?:__[0-9a-z]+-[0-9a-f]{8})?$/;
+
+/** 运行标识 schema：按真实格式校验路径参数里的 runId。 */
+export const RunIdSchema = z.string().regex(RUN_ID_PATTERN, "runId 必须是运行目录的真实格式");
+export type RunId = z.infer<typeof RunIdSchema>;
+
+/** 单个运行的详情接口路径（GET /api/v1/runs/{runId}）。 */
+export function buildRunPath(runId: string): string {
+  return buildApiPath(`/runs/${encodeURIComponent(runId)}`);
+}
+
+/** 运行下单个题目答卷的接口路径（GET /api/v1/runs/{runId}/trials/{trialId}）。 */
+export function buildTrialPath(runId: string, trialId: string): string {
+  return buildApiPath(`/runs/${encodeURIComponent(runId)}/trials/${encodeURIComponent(trialId)}`);
+}

@@ -7,7 +7,7 @@
  * the pure core of the TUI grading page — the interactive alternate-screen UI is
  * built separately (Windows visual check, v0.2 §14).
  */
-import type { Grade, Trial } from "../shared/contracts.js";
+import type { Grade, Trial } from "../shared/api/contracts.js";
 
 export interface ReviewItem {
   trial: Trial;

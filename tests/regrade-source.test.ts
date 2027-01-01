@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmp } from "./helpers/tmp.js";
-import { TrialSchema } from "../src/shared/contracts.js";
+import { TrialSchema } from "../src/shared/api/contracts.js";
 import { selectRegradeSources } from "../src/runner/regrade-source.js";
 
 let root: string;

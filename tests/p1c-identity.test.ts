@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { deriveTrialId } from "../src/shared/ids.js";
 import { regradeApplicable } from "../src/grading/grade.js";
-import { ScoringSpecSchema, TrialSchema } from "../src/shared/contracts.js";
+import { ScoringSpecSchema, TrialSchema } from "../src/shared/api/contracts.js";
 
 const base = {
   datasetId: "demo",

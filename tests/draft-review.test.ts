@@ -9,7 +9,7 @@ import { ImportService } from "../src/import/import-service.js";
 import { buildUserContent } from "../src/runner/prompt.js";
 import { importDataset } from "../src/dataset/import.js";
 import { runBatch } from "../src/runner/batch.js";
-import { ModelProfileSchema } from "../src/shared/contracts.js";
+import { ModelProfileSchema } from "../src/shared/api/contracts.js";
 import { loadQuestionImage, openQuestionImage } from "../src/service/question-image.js";
 import { renderQuestionImage } from "../src/tui/question-image.js";
 import { ExamApp } from "../src/tui/app.js";

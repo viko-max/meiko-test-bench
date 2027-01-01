@@ -1,4 +1,11 @@
-import type { MetricTotal, MetricsSummary, RequestMetrics } from "../shared/metrics.js";
+import type { MetricTotal, MetricsSummary, RequestMetrics } from "../shared/api/metrics.js";
+import {
+  EXECUTION_STATUS_LABELS,
+  GRADING_STATUS_LABELS,
+  STALE_GRADE_LABEL,
+  TERMINATION_CAUSE_LABELS,
+  UNSCORED_GRADE_LABEL,
+} from "../shared/api/labels.js";
 
 export const metricNumber = (value: number | null, digits = 1): string => value === null ? "未提供" : value.toFixed(digits);
 export const seconds = (value: number | null): string => value === null ? "未提供" : `${(value / 1000).toFixed(1)}s`;
@@ -15,15 +22,29 @@ export function summaryLines(summary: MetricsSummary): string[] {
     `首输出均值 ${seconds(summary.firstOutputMs)} · 记录 ${summary.firstOutputKnown}/${summary.requests} · 未确认完成 ${summary.incompleteRequests}`,
   ];
 }
-export const STATE_LABELS: Record<string, string> = {
-  queued: "排队", running: "准备请求", waiting: "等待接口/调度", reasoning: "推理中", answering: "输出正文",
-  tool_call: "生成工具调用", tool: "执行工具", streaming: "接收输出", loaded: "已载入记录", completed: "已完成",
-  outcome_unknown: "结果未知", interrupted: "已中断", limit_reached: "达到保护上限", unsupported_input: "不支持输入",
-  failed_unprocessed: "未执行失败", failed: "请求失败", cancelled: "已取消",
+/** 请求阶段与记录载入的补充标签：RequestMetrics 的 status/phase 和载入标记，不属于共享的四个枚举，终端专用。 */
+const REQUEST_STATE_LABELS: Record<string, string> = {
+  waiting: "等待接口/调度", reasoning: "推理中", answering: "输出正文",
+  tool_call: "生成工具调用", tool: "执行工具", streaming: "接收输出", loaded: "已载入记录",
+  failed: "请求失败", cancelled: "已取消",
 };
+/** 执行状态逐项引用共享标签（文字的家在 src/shared/api/labels.ts）。终端的表一直没有 pending 这一项（覆盖计数显示原标识），保持原样，行为不变。 */
+export const STATE_LABELS: Record<string, string> = {
+  ...REQUEST_STATE_LABELS,
+  queued: EXECUTION_STATUS_LABELS.queued,
+  running: EXECUTION_STATUS_LABELS.running,
+  completed: EXECUTION_STATUS_LABELS.completed,
+  outcome_unknown: EXECUTION_STATUS_LABELS.outcome_unknown,
+  interrupted: EXECUTION_STATUS_LABELS.interrupted,
+  limit_reached: EXECUTION_STATUS_LABELS.limit_reached,
+  unsupported_input: EXECUTION_STATUS_LABELS.unsupported_input,
+  failed_unprocessed: EXECUTION_STATUS_LABELS.failed_unprocessed,
+};
+/** 评分状态引用共享标签；unscored 和 stale 不属于 GradingStatus 枚举，单独引用共享常量。 */
 const GRADE_LABELS: Record<string, string> = {
-  ungraded: "未评分", unscored: "无评分依据", rule_graded: "规则确认", human_confirmed: "人工确认",
-  model_preliminary: "模型初评", pending_human_review: "待人工复核", stale: "评分已过期",
+  ...GRADING_STATUS_LABELS,
+  unscored: UNSCORED_GRADE_LABEL,
+  stale: STALE_GRADE_LABEL,
 };
 
 /** 覆盖字段逐项保留；未知状态显示原标识，不能因为界面未认识而丢掉异常计数。 */
@@ -41,12 +62,7 @@ export function coverageLines(coverage: Record<string, number>): string[] {
   if (other.length) lines.push(`其他覆盖  ${other.map(([key, count]) => `${key} ${count}`).join(" · ")}`);
   return lines.length ? lines : ["覆盖记录未提供"];
 }
-export const TERMINATION_LABELS: Record<string, string> = {
-  batch_token_budget: "批次 Token 预算不足（该次请求未发送）",
-  completed: "自主提交", user_stop: "用户停止", total_time_limit: "整题超时", context_limit: "上下文估算超限",
-  turn_limit: "轮数上限", tool_call_limit: "工具次数上限", provider_error: "接口异常", provider_abort: "接口取消",
-  execution_error: "执行异常", input_rejected: "输入被拒绝", output_token_limit: "输出长度上限", empty_response: "没有有效答卷",
-};
+export const TERMINATION_LABELS: Record<string, string> = TERMINATION_CAUSE_LABELS;
 export function requestLines(request: RequestMetrics): string[] {
   return [
     `${request.id} · ${STATE_LABELS[request.status] ?? request.status} · ${request.usageSource === "native" ? "接口 usage" : request.usageSource === "pi_positive" ? "Pi 正数记录" : "usage 未提供"}`,

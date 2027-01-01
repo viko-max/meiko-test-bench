@@ -5,7 +5,7 @@ import { tmp } from "./helpers/tmp.js";
 import { createAssistantMessageEventStream, fauxAssistantMessage, type SimpleStreamOptions } from "@earendil-works/pi-ai";
 import { ChatService } from "../src/service/chat-service.js";
 import { ChatConfigSchema } from "../src/shared/chat.js";
-import { ModelProfileSchema, ModelsConfigSchema } from "../src/shared/contracts.js";
+import { ModelProfileSchema, ModelsConfigSchema } from "../src/shared/api/contracts.js";
 import { createRegistry } from "../src/providers/pi-adapter.js";
 import { injectSparkNativeSearch, sparkNativeSearchSupport } from "../src/providers/spark-native-search.js";
 import { sha256OfJsonable } from "../src/shared/hashing.js";

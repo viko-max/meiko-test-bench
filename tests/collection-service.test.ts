@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { tmp } from "./helpers/tmp.js";
 import { createModels, fauxProvider, fauxAssistantMessage, fauxToolCall, type FauxResponseStep, type JsonObject, type SimpleStreamOptions, type AssistantMessageEventStream } from "@earendil-works/pi-ai";
-import { ModelProfileSchema } from "../src/shared/contracts.js";
+import { ModelProfileSchema } from "../src/shared/api/contracts.js";
 import { CollectionService } from "../src/service/collection-service.js";
 import { AnySearchClient } from "../src/providers/anysearch.js";
 import { CollectionConfigSchema, type CollectionCandidateInput } from "../src/shared/collection.js";

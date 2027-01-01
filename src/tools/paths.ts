@@ -1,7 +1,7 @@
 /** Path resolution confined to allowed roots; rejects escapes and symlink tricks. */
 import { lstatSync, realpathSync } from "node:fs";
 import { join, relative, resolve, sep } from "node:path";
-import { PathEscapeError } from "../shared/errors.js";
+import { PathEscapeError } from "../shared/api/errors.js";
 
 export function resolveWithin(root: string, ref: string): string {
   const rootAbs = resolve(root);
