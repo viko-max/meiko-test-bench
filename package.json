@@ -25,6 +25,8 @@
     "@earendil-works/pi-ai": "1.1.0",
     "@earendil-works/pi-agent-core": "1.1.0",
     "@earendil-works/pi-tui": "1.1.0",
+    "@hono/node-server": "2.2.0",
+    "hono": "5.0.7",
     "sharp": "^0.33.5",
     "unified": "^11.0.4",
     "remark-parse": "^11.0.0",
