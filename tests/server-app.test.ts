@@ -566,14 +566,17 @@ describe("resolveStaticTarget", () => {
     const { webDir } = fixture();
     const result = await resolveStaticTarget(webDir, path);
     expect(result.kind).toBe("file");
-    if (result.kind === "file") expect(result.file).toBe(join(realpathSync(webDir), expected));
+    // 期望值用 native 版：Windows 上 JavaScript 实现的 realpathSync 不展开 8.3 短文件名，
+    // 而实现用的异步 realpath 会展开；GitHub 的 Windows 机器上临时目录就是短名（C:\Users\RUNNER~1\...）。
+    if (result.kind === "file") expect(result.file).toBe(join(realpathSync.native(webDir), expected));
   });
 
   it.each(["/nope", "/assets/missing.js", "/empty-dir", "/empty-dir/", "/a/b/c"])("$path 回退到产物目录的 index.html", async (path) => {
     const { webDir } = fixture();
     const result = await resolveStaticTarget(webDir, path);
     expect(result.kind).toBe("spa");
-    if (result.kind === "spa") expect(result.file).toBe(join(realpathSync(webDir), "index.html"));
+    // 期望值同样用 native 版，和实现里异步 realpath 一样展开 8.3 短文件名（原因见上）。
+    if (result.kind === "spa") expect(result.file).toBe(join(realpathSync.native(webDir), "index.html"));
   });
 
   it.each([
