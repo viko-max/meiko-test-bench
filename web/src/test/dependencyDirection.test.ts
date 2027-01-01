@@ -104,7 +104,7 @@ describe("依赖方向", () => {
   });
 
   // 下面用模板拼出说明符，避免这个测试文件自己被扫描时把示例当成真的导入。
-  // 示例文件位于 web/src/sample.ts，所以 ../../ 就到了仓库根目录。
+  // 示例里的 web/src/sample.ts 并不真实存在，只是用来演算相对路径的假想位置：从它出发 ../../ 正好到仓库根目录。
   const sample = resolve(SOURCE_DIR, "sample.ts");
   const outside = "../../src/tui/main";
   const contractOutsideApi = "../../src/shared/contracts";

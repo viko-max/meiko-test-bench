@@ -2,10 +2,17 @@ import { EventEmitter } from "node:events";
 import type { ChildProcess, SpawnOptions } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { tmp } from "./helpers/tmp.js";
 import { projectRoot } from "../src/server/paths.js";
-import { META_PATH, TOKEN_HEADER, readTokenFragment } from "../src/shared/api/index.js";
+import {
+  DEV_PROXY_TARGET_ENV,
+  EXIT_PATH,
+  META_PATH,
+  TOKEN_HEADER,
+  appendTokenFragment,
+  readTokenFragment,
+} from "../src/shared/api/index.js";
 import {
   UsageError,
   WEB_DIST_PATH,
@@ -15,7 +22,9 @@ import {
   ensureWebBuild,
   openInBrowser,
   runWeb,
+  runWebDev,
   type SpawnFn,
+  type WebCreateServer,
 } from "../scripts/web-common.js";
 
 const url = "http://127.0.0.1:4321/#token=abc";
@@ -45,6 +54,55 @@ function fakeSpawn(outcome: "spawn" | "error"): { spawn: SpawnFn; calls: SpawnCa
     return child as unknown as ChildProcess;
   }) as unknown as SpawnFn;
   return { spawn, calls, wasUnreffed: () => unreffed };
+}
+
+interface CreateServerCall {
+  root: string;
+  server: { open: false };
+  /** 调用那一刻 DEV_PROXY_TARGET_ENV 的值（runWebDev 应该已经把它设成本机服务地址）。 */
+  proxyTarget: string | undefined;
+}
+
+/** 假开发服务器的配置：本地地址，以及 createServer / listen 环节的失败和 resolvedUrls 的形态。 */
+interface FakeDevServerOptions {
+  localUrl?: string;
+  createServerError?: Error;
+  listenError?: Error;
+  resolvedUrls?: { readonly local: readonly string[] } | null;
+}
+
+/**
+ * 假的 Vite createServer：绝不启动真的 Vite 开发服务器，只记录调用参数、事件顺序和 close 次数，
+ * 并在调用那一刻抓下环境变量里的本机服务地址，供测试核对交给 Vite 的代理目标。
+ */
+function fakeCreateServer(options: FakeDevServerOptions = {}): {
+  createServer: WebCreateServer;
+  calls: CreateServerCall[];
+  events: string[];
+  closeCount: () => number;
+} {
+  const calls: CreateServerCall[] = [];
+  const events: string[] = [];
+  let closes = 0;
+  const createServer: WebCreateServer = async (createOptions) => {
+    calls.push({ root: createOptions.root, server: createOptions.server, proxyTarget: process.env[DEV_PROXY_TARGET_ENV] });
+    events.push("createServer");
+    if (options.createServerError !== undefined) throw options.createServerError;
+    return {
+      resolvedUrls: options.resolvedUrls === undefined ? { local: [options.localUrl ?? ""] } : options.resolvedUrls,
+      // 先空转一个微任务再记事件：调用方没有 await listen() 时，顺序就会变成 open 在 listen 前面。
+      listen: async () => {
+        await Promise.resolve();
+        if (options.listenError !== undefined) throw options.listenError;
+        events.push("listen");
+      },
+      close: async () => {
+        closes += 1;
+        events.push("close");
+      },
+    };
+  };
+  return { createServer, calls, events, closeCount: () => closes };
 }
 
 describe("browserCommandFor", () => {
@@ -300,6 +358,249 @@ describe("runWeb", () => {
     });
     await expect(promise).rejects.toBeInstanceOf(UsageError);
     await expect(promise).rejects.toThrowError(/无法识别/);
+    expect(opened).toBe(0);
+  });
+});
+
+describe("runWebDev", () => {
+  /** 假开发服务器的本地地址：和本机服务的地址（127.0.0.1:随机端口）不同源，便于区分交给浏览器的是谁的地址。 */
+  const devLocalUrl = "http://localhost:5173/";
+
+  /** 测试开始时的环境变量值；afterEach 里恢复，断言失败也不会把值漏给其它测试。 */
+  let savedTarget: string | undefined;
+  beforeEach(() => {
+    savedTarget = process.env[DEV_PROXY_TARGET_ENV];
+  });
+  afterEach(() => {
+    if (savedTarget === undefined) delete process.env[DEV_PROXY_TARGET_ENV];
+    else process.env[DEV_PROXY_TARGET_ENV] = savedTarget;
+  });
+
+  /** 用令牌请求本机服务的 meta 接口；服务已关闭（端口不再监听）时 fetch 会直接失败。 */
+  function requestMeta(origin: string, token: string): Promise<Response> {
+    return fetch(`${origin}${META_PATH}`, { headers: { [TOKEN_HEADER]: token } });
+  }
+
+  it("起本机服务和开发服务器，把带令牌片段的开发地址交给打开函数；环境变量指向本机服务", async () => {
+    const previousTarget = process.env[DEV_PROXY_TARGET_ENV];
+    const fake = fakeCreateServer({ localUrl: devLocalUrl });
+    const opened: string[] = [];
+    const lines: string[] = [];
+    const dataDir = tmp("meiko-web-dev-");
+    const handle = await runWebDev({
+      argv: [],
+      dataDir,
+      port: 0,
+      log: (line) => lines.push(line),
+      open: (address) => {
+        opened.push(address);
+        fake.events.push("open");
+        return true;
+      },
+      createServer: fake.createServer,
+    });
+    // 调用那一刻抓下的本机服务地址，和访问地址片段里的令牌；关闭后的断言还要用它们。
+    const origin = fake.calls[0]?.proxyTarget;
+    const token = readTokenFragment(new URL(handle.accessUrl).hash) ?? "";
+    try {
+      // createServer 只被调用一次，参数是网页端工程目录和 open: false。
+      expect(fake.calls).toHaveLength(1);
+      expect(fake.calls[0]?.root).toBe(WEB_PROJECT_DIR);
+      expect(fake.calls[0]?.server).toEqual({ open: false });
+      // 调用那一刻环境变量已经是本机服务的地址（端口随机，监听之后才知道），打开期间保持不变。
+      expect(origin).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/);
+      expect(process.env[DEV_PROXY_TARGET_ENV]).toBe(origin);
+
+      // 交给浏览器的是假开发服务器的地址加令牌片段，只打开一次。
+      expect(token).toMatch(/^[0-9a-f]{64}$/);
+      expect(handle.accessUrl).toBe(appendTokenFragment(devLocalUrl, token));
+      expect(opened).toEqual([handle.accessUrl]);
+
+      // 这个令牌就是本机服务的令牌：用它请求环境变量地址上的 meta 返回 200，数据目录也是传入的那个。
+      const response = await requestMeta(origin!, token);
+      expect(response.status).toBe(200);
+      expect(((await response.json()) as { dataDir: string }).dataDir).toBe(dataDir);
+
+      // 事件顺序：listen 完成之后才打开浏览器。
+      expect(fake.events).toEqual(["createServer", "listen", "open"]);
+
+      // 日志行（含本机服务自己的启动行）里没有令牌。
+      expect(lines.length).toBeGreaterThan(0);
+      expect(lines.join("\n")).not.toContain(token);
+    } finally {
+      await handle.close();
+    }
+    await handle.closed;
+    // 关闭后：环境变量回到原状；开发服务器只关一次；本机服务不再应答。
+    expect(process.env[DEV_PROXY_TARGET_ENV]).toBe(previousTarget);
+    expect(fake.closeCount()).toBe(1);
+    await expect(requestMeta(origin!, token)).rejects.toThrow();
+    // 再次 close() 不报错，也不再关开发服务器。
+    await expect(handle.close()).resolves.toBeUndefined();
+    expect(fake.closeCount()).toBe(1);
+  });
+
+  it("环境变量原有值在关闭后原样恢复", async () => {
+    process.env[DEV_PROXY_TARGET_ENV] = "http://previous.example";
+    const fake = fakeCreateServer({ localUrl: devLocalUrl });
+    const handle = await runWebDev({
+      argv: [],
+      dataDir: tmp("meiko-web-dev-prev-"),
+      port: 0,
+      log: () => {},
+      open: () => true,
+      createServer: fake.createServer,
+    });
+    try {
+      // 打开期间换成本机服务的地址。
+      expect(process.env[DEV_PROXY_TARGET_ENV]).toBe(fake.calls[0]?.proxyTarget);
+      expect(process.env[DEV_PROXY_TARGET_ENV]).not.toBe("http://previous.example");
+    } finally {
+      await handle.close();
+    }
+    expect(process.env[DEV_PROXY_TARGET_ENV]).toBe("http://previous.example");
+  });
+
+  it("环境变量原本未设置时，关闭后回到未设置状态", async () => {
+    delete process.env[DEV_PROXY_TARGET_ENV];
+    const fake = fakeCreateServer({ localUrl: devLocalUrl });
+    const handle = await runWebDev({
+      argv: [],
+      dataDir: tmp("meiko-web-dev-unset-"),
+      port: 0,
+      log: () => {},
+      open: () => true,
+      createServer: fake.createServer,
+    });
+    expect(process.env[DEV_PROXY_TARGET_ENV]).toBe(fake.calls[0]?.proxyTarget);
+    await handle.close();
+    expect(process.env[DEV_PROXY_TARGET_ENV]).toBeUndefined();
+  });
+
+  it("createServer 抛错时原样抛出：环境变量恢复、本机服务关闭、浏览器没打开", async () => {
+    delete process.env[DEV_PROXY_TARGET_ENV];
+    const createServerError = new Error("createServer 失败");
+    const fake = fakeCreateServer({ localUrl: devLocalUrl, createServerError });
+    let opened = 0;
+    const promise = runWebDev({
+      argv: [],
+      dataDir: tmp("meiko-web-dev-create-fail-"),
+      port: 0,
+      log: () => {},
+      open: () => {
+        opened += 1;
+        return true;
+      },
+      createServer: fake.createServer,
+    });
+    await expect(promise).rejects.toBe(createServerError);
+    expect(process.env[DEV_PROXY_TARGET_ENV]).toBeUndefined();
+    // 本机服务已经不在监听：用它启动时的地址请求 meta，fetch 直接失败（还在监听的话这里会拿到 401 应答）。
+    const origin = fake.calls[0]?.proxyTarget;
+    expect(origin).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/);
+    await expect(requestMeta(origin!, "")).rejects.toThrow();
+    expect(opened).toBe(0);
+    // createServer 没成功，没有可以关的开发服务器。
+    expect(fake.closeCount()).toBe(0);
+  });
+
+  it("listen 抛错时原样抛出：先关开发服务器，本机服务和环境变量也收拾干净，浏览器没打开", async () => {
+    delete process.env[DEV_PROXY_TARGET_ENV];
+    const listenError = new Error("listen 失败");
+    const fake = fakeCreateServer({ localUrl: devLocalUrl, listenError });
+    let opened = 0;
+    const promise = runWebDev({
+      argv: [],
+      dataDir: tmp("meiko-web-dev-listen-fail-"),
+      port: 0,
+      log: () => {},
+      open: () => {
+        opened += 1;
+        return true;
+      },
+      createServer: fake.createServer,
+    });
+    await expect(promise).rejects.toBe(listenError);
+    expect(process.env[DEV_PROXY_TARGET_ENV]).toBeUndefined();
+    const origin = fake.calls[0]?.proxyTarget;
+    expect(origin).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/);
+    await expect(requestMeta(origin!, "")).rejects.toThrow();
+    expect(fake.closeCount()).toBe(1);
+    expect(opened).toBe(0);
+  });
+
+  /** resolvedUrls 拿不到本地地址的两种形态：断言同样的中文错误和收拾动作。 */
+  async function expectDevServerNoUrl(resolvedUrls: { readonly local: readonly string[] } | null): Promise<void> {
+    delete process.env[DEV_PROXY_TARGET_ENV];
+    const fake = fakeCreateServer({ localUrl: devLocalUrl, resolvedUrls });
+    let opened = 0;
+    const promise = runWebDev({
+      argv: [],
+      dataDir: tmp("meiko-web-dev-nourl-"),
+      port: 0,
+      log: () => {},
+      open: () => {
+        opened += 1;
+        return true;
+      },
+      createServer: fake.createServer,
+    });
+    await expect(promise).rejects.toThrowError(WEB_MESSAGES.devServerNoUrl);
+    expect(process.env[DEV_PROXY_TARGET_ENV]).toBeUndefined();
+    const origin = fake.calls[0]?.proxyTarget;
+    expect(origin).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/);
+    await expect(requestMeta(origin!, "")).rejects.toThrow();
+    expect(fake.closeCount()).toBe(1);
+    expect(opened).toBe(0);
+  }
+
+  it("开发服务器报告 resolvedUrls 为 null 时，抛出无法取得地址的中文错误并收拾干净", async () => {
+    await expectDevServerNoUrl(null);
+  });
+
+  it("本地地址列表为空时抛出同样的错误", async () => {
+    await expectDevServerNoUrl({ local: [] });
+  });
+
+  it("本机服务自己退出（网页里的退出接口）时，closed 兑现、环境变量恢复、开发服务器跟着关闭", async () => {
+    delete process.env[DEV_PROXY_TARGET_ENV];
+    const fake = fakeCreateServer({ localUrl: devLocalUrl });
+    const handle = await runWebDev({
+      argv: [],
+      dataDir: tmp("meiko-web-dev-exit-"),
+      port: 0,
+      log: () => {},
+      open: () => true,
+      createServer: fake.createServer,
+    });
+    const origin = fake.calls[0]?.proxyTarget;
+    const token = readTokenFragment(new URL(handle.accessUrl).hash) ?? "";
+    const response = await fetch(`${origin}${EXIT_PATH}`, { method: "POST", headers: { [TOKEN_HEADER]: token } });
+    expect(response.status).toBe(200);
+    await handle.closed;
+    expect(process.env[DEV_PROXY_TARGET_ENV]).toBeUndefined();
+    expect(fake.closeCount()).toBe(1);
+  });
+
+  it("启动参数不正确时抛出 UsageError：不碰环境变量、不建开发服务器、不开浏览器", async () => {
+    process.env[DEV_PROXY_TARGET_ENV] = "http://previous.example";
+    const fake = fakeCreateServer({ localUrl: devLocalUrl });
+    let opened = 0;
+    const promise = runWebDev({
+      argv: ["--bogus"],
+      port: 0,
+      log: () => {},
+      open: () => {
+        opened += 1;
+        return true;
+      },
+      createServer: fake.createServer,
+    });
+    await expect(promise).rejects.toBeInstanceOf(UsageError);
+    await expect(promise).rejects.toThrowError(/无法识别/);
+    expect(process.env[DEV_PROXY_TARGET_ENV]).toBe("http://previous.example");
+    expect(fake.calls).toEqual([]);
+    expect(fake.closeCount()).toBe(0);
     expect(opened).toBe(0);
   });
 });
