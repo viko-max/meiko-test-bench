@@ -6,8 +6,8 @@
  */
 import type { Agent, AgentEvent, AgentMessage } from "@earendil-works/pi-agent-core";
 import type { ImageContent } from "@earendil-works/pi-ai";
-import type { ExecutionStatus, PublicQuestion, TerminationCause } from "../shared/contracts.js";
-import { AnswerIsolationError, ContractError } from "../shared/errors.js";
+import type { ExecutionStatus, PublicQuestion, TerminationCause } from "../shared/api/contracts.js";
+import { AnswerIsolationError, ContractError } from "../shared/api/errors.js";
 import type { TrialRecorder } from "../storage/recorder.js";
 import type { LimitGuard } from "./limits.js";
 import { buildUserContent } from "./prompt.js";

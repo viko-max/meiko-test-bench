@@ -1,7 +1,7 @@
 import { performance } from "node:perf_hooks";
 import type { StreamFn } from "@earendil-works/pi-agent-core";
 import type { AssistantMessage, AssistantMessageEventStream } from "@earendil-works/pi-ai";
-import { emptyUsage, TOKEN_FIELDS, type RequestMetrics, type TrialMetrics } from "../shared/metrics.js";
+import { emptyUsage, TOKEN_FIELDS, type RequestMetrics, type TrialMetrics } from "../shared/api/metrics.js";
 
 const object = (value: unknown): Record<string, unknown> => value !== null && typeof value === "object" ? value as Record<string, unknown> : {};
 const number = (value: unknown): number | null => typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : null;

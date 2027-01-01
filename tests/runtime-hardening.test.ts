@@ -11,7 +11,7 @@ import { makeToolContext } from "../src/tools/index.js";
 import { contextBudget } from "../src/runner/context-budget.js";
 import { runTrial } from "../src/runner/run-trial.js";
 import { setupFaux } from "./helpers/faux.js";
-import { ModelProfileSchema, PublicQuestionSchema } from "../src/shared/contracts.js";
+import { ModelProfileSchema, PublicQuestionSchema } from "../src/shared/api/contracts.js";
 import { runBatch } from "../src/runner/batch.js";
 import { readManifest, writeManifest } from "../src/runner/answer-source.js";
 import { TaskControlService } from "../src/service/task-service.js";

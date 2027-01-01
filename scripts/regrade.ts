@@ -23,8 +23,8 @@ import { selectRegradeSources } from "../src/runner/regrade-source.js";
 import { importDataset } from "../src/dataset/import.js";
 import { INVALID_SCORING_PREFIX, gradeTrial, regradeApplicable } from "../src/grading/grade.js";
 import { buildModeReport, reportToMarkdown } from "../src/reporting/report.js";
-import type { AnswerMode } from "../src/shared/contracts.js";
-import type { Grade, PublicQuestion, ScoringSpec } from "../src/shared/contracts.js";
+import type { AnswerMode } from "../src/shared/api/contracts.js";
+import type { Grade, PublicQuestion, ScoringSpec } from "../src/shared/api/contracts.js";
 
 function arg(name: string, d?: string): string | undefined {
   const i = process.argv.indexOf(name);

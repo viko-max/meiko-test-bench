@@ -6,7 +6,7 @@ import {
   type PublicQuestion,
   type ScoringSpec,
   type Trial,
-} from "../src/shared/contracts.js";
+} from "../src/shared/api/contracts.js";
 import { gradeSingleChoice, gradeNumericUnit, gradeObjective } from "../src/grading/objective.js";
 import { gradeTrial } from "../src/grading/grade.js";
 import { buildModeReport, reportToMarkdown } from "../src/reporting/report.js";

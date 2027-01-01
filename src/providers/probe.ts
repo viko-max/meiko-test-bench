@@ -6,7 +6,7 @@
  */
 import type { AgentEvent } from "@earendil-works/pi-agent-core";
 import type { Api, ImageContent, Model, Models } from "@earendil-works/pi-ai";
-import { ProtectionLimitsSchema } from "../shared/contracts.js";
+import { ProtectionLimitsSchema } from "../shared/api/contracts.js";
 import { InMemoryTrialRecorder } from "../storage/recorder.js";
 import { buildAgent } from "../runner/agent-factory.js";
 import { LimitGuard } from "../runner/limits.js";

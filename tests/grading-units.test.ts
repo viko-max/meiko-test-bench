@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { ScoringSpecSchema } from "../src/shared/contracts.js";
+import { ScoringSpecSchema } from "../src/shared/api/contracts.js";
 import { gradeNumericUnit } from "../src/grading/objective.js";
 
 const spec = (reference: string, units: string[]) =>

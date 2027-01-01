@@ -11,7 +11,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import YAML from "yaml";
-import { PublicQuestionSchema, ScoringSpecSchema, assertPublicAssetsClean, type AnswerKind } from "../shared/contracts.js";
+import { PublicQuestionSchema, ScoringSpecSchema, assertPublicAssetsClean, type AnswerKind } from "../shared/api/contracts.js";
 
 /** science_bench answer_kind -> this project's AnswerKind. */
 const KIND_MAP: Record<string, AnswerKind> = {

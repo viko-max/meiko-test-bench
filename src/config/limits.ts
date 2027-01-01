@@ -6,7 +6,7 @@
  */
 import { readFileSync } from "node:fs";
 import { z } from "zod";
-import { ProtectionLimitsSchema } from "../shared/contracts.js";
+import { ProtectionLimitsSchema } from "../shared/api/contracts.js";
 
 export function loadLimits(path: string | undefined, requestTimeoutMs?: number): ReturnType<typeof ProtectionLimitsSchema.parse> {
   let base: Record<string, unknown> = {};

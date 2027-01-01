@@ -7,7 +7,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
 import { writeJsonAtomic } from "../shared/json.js";
-import { ProtectionLimitsSchema, ThinkingLevelSchema, TrialSchema, type AnswerMode, type Grade, type PublicQuestion, type ScoringSpec, type Trial } from "../shared/contracts.js";
+import { ProtectionLimitsSchema, ThinkingLevelSchema, TrialSchema, type AnswerMode, type Grade, type PublicQuestion, type ScoringSpec, type Trial } from "../shared/api/contracts.js";
 import { importDataset } from "../dataset/import.js";
 import { readArchivedTrial, type ArchivedTrial } from "./archive.js";
 import { BatchTokenLimitSchema } from "./batch-budget.js";

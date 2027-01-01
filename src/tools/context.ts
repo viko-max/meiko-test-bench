@@ -1,9 +1,9 @@
 /** Shared context for exam tools (AGENTS.md §9; P2-7 scope + realpath). */
 import { realpathSync } from "node:fs";
 import { resolve, sep } from "node:path";
-import type { ProtectionLimits } from "../shared/contracts.js";
+import type { ProtectionLimits } from "../shared/api/contracts.js";
 import { resolvePublicAttachment, resolveWithin } from "./paths.js";
-import { PathEscapeError } from "../shared/errors.js";
+import { PathEscapeError } from "../shared/api/errors.js";
 
 export interface ToolContext {
   /** Isolated per-attempt work dir: generated code + outputs live here. */

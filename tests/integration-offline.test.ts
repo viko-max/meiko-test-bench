@@ -10,7 +10,7 @@ import { makeExamStreamFn } from "../src/providers/stream-fn.js";
 import { runOneTrial } from "../src/runner/trial-service.js";
 import { gradeTrial } from "../src/grading/grade.js";
 import { buildModeReport } from "../src/reporting/report.js";
-import { ProtectionLimitsSchema, PublicQuestionSchema, type AnswerMode, type Grade, type PublicQuestion, type RunSpec, type ScoringSpec, type Trial } from "../src/shared/contracts.js";
+import { ProtectionLimitsSchema, PublicQuestionSchema, type AnswerMode, type Grade, type PublicQuestion, type RunSpec, type ScoringSpec, type Trial } from "../src/shared/api/contracts.js";
 
 function fauxStream(answer: string): { streamFn: StreamFn; model: Model<string> } {
   const faux = fauxProvider();

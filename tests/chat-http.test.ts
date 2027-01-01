@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { tmp } from "./helpers/tmp.js";
 import { ChatService } from "../src/service/chat-service.js";
 import { ChatConfigSchema } from "../src/shared/chat.js";
-import { ModelsConfigSchema } from "../src/shared/contracts.js";
+import { ModelsConfigSchema } from "../src/shared/api/contracts.js";
 import { createRegistry } from "../src/providers/pi-adapter.js";
 import { sha256OfJsonable } from "../src/shared/hashing.js";
 

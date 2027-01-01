@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { buildModeReport } from "../src/reporting/report.js";
-import { GradeSchema, PublicQuestionSchema, ScoringSpecSchema, TrialSchema } from "../src/shared/contracts.js";
+import { GradeSchema, PublicQuestionSchema, ScoringSpecSchema, TrialSchema } from "../src/shared/api/contracts.js";
 import { scoringDigest } from "../src/grading/scoring.js";
 
 const q = PublicQuestionSchema.parse({ id: "q", version: "1", subject: "m", answerKind: "single_choice", stem: "x", options: { A: "1", B: "2" }, assets: [] });

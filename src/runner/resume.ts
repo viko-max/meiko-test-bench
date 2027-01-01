@@ -6,7 +6,7 @@
  * trials are surfaced for an explicit user decision; only clearly-unexecuted
  * failures may auto-run again.
  */
-import type { Trial } from "../shared/contracts.js";
+import type { Trial } from "../shared/api/contracts.js";
 
 export type ResumeAction = "run" | "skip_completed" | "needs_decision";
 

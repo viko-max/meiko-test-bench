@@ -4,7 +4,7 @@
  * of symbolic/structure equivalence). Unscored or non-completed trials are not
  * graded and not silently zeroed. Re-grading reads only archived answer sheets.
  */
-import { GradeSchema, type Grade, type PublicQuestion, type ScoringSpec, type Trial } from "../shared/contracts.js";
+import { GradeSchema, type Grade, type PublicQuestion, type ScoringSpec, type Trial } from "../shared/api/contracts.js";
 import { shortDigest } from "../shared/hashing.js";
 import { gradeObjective, OBJECTIVE_GRADER_VERSION } from "./objective.js";
 import { assertScoring, scoringDigest } from "./scoring.js";

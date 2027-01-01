@@ -11,7 +11,7 @@ import {
   TrialSchema,
   type RunSpec,
   type Trial,
-} from "../src/shared/contracts.js";
+} from "../src/shared/api/contracts.js";
 import { makeExamStreamFn } from "../src/providers/stream-fn.js";
 import { deriveRunConfigDigest, runOneTrial } from "../src/runner/trial-service.js";
 import { gradeTrial } from "../src/grading/grade.js";

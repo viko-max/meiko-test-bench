@@ -10,7 +10,7 @@
  */
 import { getBuiltinProviders, getBuiltinModels, builtinModels } from "@earendil-works/pi-ai/providers/all";
 import type { MutableModels } from "@earendil-works/pi-ai";
-import type { Capability, ModelEntry, ModelProfile, ModelsConfig } from "../shared/contracts.js";
+import type { Capability, ModelEntry, ModelProfile, ModelsConfig } from "../shared/api/contracts.js";
 import { buildProvider, type Registry } from "./pi-adapter.js";
 
 export interface CatalogModel {

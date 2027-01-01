@@ -6,7 +6,7 @@ import { createServer } from "node:http";
 import { AssistantMessageEventStream, createAssistantMessageEventStream, createModels, fauxAssistantMessage, fauxProvider, normalizeContext, type Models, type SimpleStreamOptions } from "@earendil-works/pi-ai";
 import { makeExamStreamFn, scheduledStreamFn } from "../src/providers/stream-fn.js";
 import { RequestScheduler } from "../src/runner/request-scheduler.js";
-import { ModelProfileSchema } from "../src/shared/contracts.js";
+import { ModelProfileSchema } from "../src/shared/api/contracts.js";
 import { runBatch } from "../src/runner/batch.js";
 
 const model = fauxProvider().getModel();

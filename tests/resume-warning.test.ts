@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { tmp } from "./helpers/tmp.js";
 import { countCompletedOtherConfig } from "../src/runner/archive.js";
-import { TrialSchema } from "../src/shared/contracts.js";
+import { TrialSchema } from "../src/shared/api/contracts.js";
 
 function putCompleted(runsRoot: string, dir: string, configDigest: string, qid: string): void {
   const td = join(runsRoot, dir, "trials", `${qid}__without_tool__x__0`);

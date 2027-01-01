@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { gradeNumericUnit, gradeObjective } from "../src/grading/objective.js";
-import { PublicQuestionSchema, ScoringSpecSchema } from "../src/shared/contracts.js";
+import { PublicQuestionSchema, ScoringSpecSchema } from "../src/shared/api/contracts.js";
 
 const spec = (reference: string, units: string[] = []) =>
   ScoringSpecSchema.parse({ questionId: "q", questionVersion: "1", scoringVersion: "1", answerKind: "numeric_unit", maxScore: 5, reference, tolerance: 0.01, units, deterministicLocked: true });

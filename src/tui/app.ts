@@ -16,7 +16,7 @@
  * ImportService (draft staging -> preview -> confirm/discard).
  */
 import { ProcessTerminal, TuiAltScreen, matchesKey, Key, visibleWidth, truncateToWidth, sliceByColumn, decodeKittyPrintable, isKittyProtocolActive, type Component, type TuiMouseEvent, type TuiMouseEventResult } from "@earendil-works/pi-tui";
-import type { AnswerMode } from "../shared/contracts.js";
+import type { AnswerMode } from "../shared/api/contracts.js";
 import { Input, Editor, stripTerminalSequences, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 import { ExamTui, type ExamTuiConfig, type Screen, type Setup, type ProviderGroup } from "./controller.js";
 import { prepareMascotImage, renderMascotDisplay, type EntrancePose, type MascotColorway } from "./mascot.js";
@@ -28,7 +28,7 @@ import type { DraftEditField } from "../import/import-service.js";
 import { renderQuestionImage } from "./question-image.js";
 import { mediaTypeForRef } from "../dataset/parse.js";
 import { stopExamTerminal } from "./terminal-lifecycle.js";
-import { summarizeRequests } from "../shared/metrics.js";
+import { summarizeRequests } from "../shared/api/metrics.js";
 import { CollectionView } from "./collection-view.js";
 import { ChatView } from "./chat-view.js";
 import { MASCOT_ACCENTS, mascotStatus, runtimeStatusLine } from "./mascot-status.js";

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import sharp from "sharp";
 import type { ImageContent } from "@earendil-works/pi-ai";
-import type { PublicQuestion } from "../shared/contracts.js";
+import type { PublicQuestion } from "../shared/api/contracts.js";
 import { resolvePublicAttachment } from "../tools/paths.js";
 
 // 作答与独立裁判共用原图读取路径；不重采样，也不读取私有评分附件。

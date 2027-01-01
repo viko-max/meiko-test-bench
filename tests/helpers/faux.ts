@@ -9,7 +9,7 @@ import type { Agent, AgentTool } from "@earendil-works/pi-agent-core";
 import { buildAgent } from "../../src/runner/agent-factory.js";
 import { makeExamStreamFn } from "../../src/providers/stream-fn.js";
 import { LimitGuard } from "../../src/runner/limits.js";
-import { ProtectionLimitsSchema, type AnswerMode, type ProtectionLimits } from "../../src/shared/contracts.js";
+import { ProtectionLimitsSchema, type AnswerMode, type ProtectionLimits } from "../../src/shared/api/contracts.js";
 import { InMemoryTrialRecorder } from "../../src/storage/recorder.js";
 import { buildSystemPrompt } from "../../src/runner/prompts.js";
 

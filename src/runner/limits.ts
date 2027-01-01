@@ -2,7 +2,7 @@
  * Protection-limit guard (AGENTS.md §7/§9). Counts turns, tool calls and elapsed
  * time; over-limit is FLAGGED (never silently truncated into a normal answer).
  */
-import type { ProtectionLimits, TerminationCause } from "../shared/contracts.js";
+import type { ProtectionLimits, TerminationCause } from "../shared/api/contracts.js";
 
 export class LimitGuard {
   private turns = 0;

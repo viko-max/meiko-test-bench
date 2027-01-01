@@ -9,7 +9,7 @@
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { TrialSchema, type AnswerMode, type Trial } from "../shared/contracts.js";
+import { TrialSchema, type AnswerMode, type Trial } from "../shared/api/contracts.js";
 
 export interface RegradeAttempt {
   trial: Trial;

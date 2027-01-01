@@ -20,7 +20,7 @@ import { join, dirname, resolve, basename, relative } from "node:path";
 import { randomUUID } from "node:crypto";
 import YAML from "yaml";
 import { z } from "zod";
-import { ScoringSpecSchema, VersionSchema, PublicPartSchema, type ScoringSpec } from "../shared/contracts.js";
+import { ScoringSpecSchema, VersionSchema, PublicPartSchema, type ScoringSpec } from "../shared/api/contracts.js";
 import { unified } from "unified";
 import remarkParse from "remark-parse";
 import remarkFrontmatter from "remark-frontmatter";

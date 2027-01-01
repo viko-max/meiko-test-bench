@@ -8,7 +8,7 @@
  */
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { z } from "zod";
-import { GradeSchema, TrialSchema, type AnswerMode, type Grade, type Trial } from "../shared/contracts.js";
+import { GradeSchema, TrialSchema, type AnswerMode, type Grade, type Trial } from "../shared/api/contracts.js";
 import { appendJsonl, pathJoin, writeJsonAtomic } from "../shared/json.js";
 
 export interface ArchivedTrial {

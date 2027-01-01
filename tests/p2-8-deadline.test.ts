@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { Type, fauxToolCall, fauxAssistantMessage } from "@earendil-works/pi-ai";
 import type { AgentTool } from "@earendil-works/pi-agent-core";
-import { PublicQuestionSchema } from "../src/shared/contracts.js";
+import { PublicQuestionSchema } from "../src/shared/api/contracts.js";
 import { runTrial } from "../src/runner/run-trial.js";
 import { setupFaux } from "./helpers/faux.js";
 

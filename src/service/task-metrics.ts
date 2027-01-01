@@ -1,5 +1,5 @@
 import type { TaskEvent } from "../runner/task-events.js";
-import { summarizeRequests, type RequestMetrics, type MetricsSummary } from "../shared/metrics.js";
+import { summarizeRequests, type RequestMetrics, type MetricsSummary } from "../shared/api/metrics.js";
 import type { BudgetSnapshot } from "../runner/batch-budget.js";
 
 export interface LiveQuestion {

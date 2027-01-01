@@ -5,7 +5,7 @@ import sharp from "sharp";
 import { tmp } from "./helpers/tmp.js";
 import { createModels, fauxProvider, fauxAssistantMessage, fauxText, fauxToolCall, type SimpleStreamOptions, type AssistantMessageEventStream } from "@earendil-works/pi-ai";
 import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
-import { ModelProfileSchema, ProtectionLimitsSchema } from "../src/shared/contracts.js";
+import { ModelProfileSchema, ProtectionLimitsSchema } from "../src/shared/api/contracts.js";
 import { JudgeConfigSchema, readJudgeConfig, saveJudgeConfig } from "../src/grading/judge-config.js";
 import { JudgeService } from "../src/service/judge-service.js";
 import { ReviewService } from "../src/service/review-service.js";

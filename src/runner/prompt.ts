@@ -4,8 +4,8 @@
  * hints, conditions, or answers. Images are attached separately by the runner
  * (both modes receive the original figures directly, not as a tool call).
  */
-import { assertNoScoringLeak, assertPublicAssetsClean, PublicQuestionSchema, type PublicQuestion } from "../shared/contracts.js";
-import { ContractError } from "../shared/errors.js";
+import { assertNoScoringLeak, assertPublicAssetsClean, PublicQuestionSchema, type PublicQuestion } from "../shared/api/contracts.js";
+import { ContractError } from "../shared/api/errors.js";
 import { parseOptionsFromBody } from "../dataset/parse.js";
 import { sha256OfJsonable } from "../shared/hashing.js";
 

@@ -5,7 +5,7 @@ import sharp from "sharp";
 import { tmp } from "./helpers/tmp.js";
 import { createModels, fauxAssistantMessage, fauxProvider } from "@earendil-works/pi-ai";
 import { getCapabilities, setCapabilities, stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
-import { ModelProfileSchema } from "../src/shared/contracts.js";
+import { ModelProfileSchema } from "../src/shared/api/contracts.js";
 import { runBatch } from "../src/runner/batch.js";
 import { ReviewService } from "../src/service/review-service.js";
 import * as images from "../src/service/question-image.js";

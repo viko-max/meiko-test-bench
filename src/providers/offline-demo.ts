@@ -3,7 +3,7 @@ import { createModels, fauxAssistantMessage, fauxProvider, fauxToolCall, type Fa
 import { importDataset } from "../dataset/import.js";
 import { loadQuestionImages } from "../dataset/question-images.js";
 import { buildUserContent } from "../runner/prompt.js";
-import { ModelProfileSchema } from "../shared/contracts.js";
+import { ModelProfileSchema } from "../shared/api/contracts.js";
 import { sha256OfJsonable } from "../shared/hashing.js";
 import { OFFLINE_DEMO_PROVIDER, OFFLINE_DEMO_ADVISOR, OFFLINE_DEMO_ADVISOR_MODEL } from "../shared/offline-demo.js";
 import type { Registry } from "./pi-adapter.js";

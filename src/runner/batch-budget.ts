@@ -4,7 +4,7 @@ import type { StreamFn } from "@earendil-works/pi-agent-core";
 import type { Message } from "@earendil-works/pi-ai";
 import { z } from "zod";
 import { writeJsonAtomic } from "../shared/json.js";
-import { LimitExceededError } from "../shared/errors.js";
+import { LimitExceededError } from "../shared/api/errors.js";
 import { contextBudget } from "./context-budget.js";
 import { RequestMetricsCollector } from "./request-metrics.js";
 

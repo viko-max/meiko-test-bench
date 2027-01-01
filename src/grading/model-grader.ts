@@ -9,7 +9,7 @@
  * 裁判通过显式适配器调用；旧字符串回调只接受纯文本题，图片题必须声明图片能力。
  * 本模块不自行接入或调用付费模型，初评始终需要独立授权的调用方。
  */
-import { GradeItemSchema, GradeSchema, type Grade, type GradeItem, type PublicQuestion, type ScoringSpec, type Trial } from "../shared/contracts.js";
+import { GradeItemSchema, GradeSchema, type Grade, type GradeItem, type PublicQuestion, type ScoringSpec, type Trial } from "../shared/api/contracts.js";
 import { shortDigest } from "../shared/hashing.js";
 import type { ImageContent } from "@earendil-works/pi-ai";
 import { buildUserContent } from "../runner/prompt.js";

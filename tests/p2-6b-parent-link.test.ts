@@ -3,7 +3,7 @@ import { writeFileSync, symlinkSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { tmp } from "./helpers/tmp.js";
 import { resolveToolRef, type ToolContext } from "../src/tools/context.js";
-import { PathEscapeError } from "../src/shared/errors.js";
+import { PathEscapeError } from "../src/shared/api/errors.js";
 
 function ctx(workDir: string, publicDir: string, questionFiles: string[], lstat?: ToolContext["lstat"]): ToolContext {
   return {

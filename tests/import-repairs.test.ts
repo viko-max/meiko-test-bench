@@ -8,7 +8,7 @@ import { ImportService, parseMarkdownSource, parseJsonSource } from "../src/impo
 import { importDataset } from "../src/dataset/import.js";
 import { ExamTui } from "../src/tui/controller.js";
 import { ExamApp } from "../src/tui/app.js";
-import { ModelProfileSchema } from "../src/shared/contracts.js";
+import { ModelProfileSchema } from "../src/shared/api/contracts.js";
 import { runBatch } from "../src/runner/batch.js";
 import { readManifest } from "../src/runner/answer-source.js";
 import { visibleWidth } from "@earendil-works/pi-tui";

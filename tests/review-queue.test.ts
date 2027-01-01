@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { reviewQueue } from "../src/tui/review.js";
-import { GradeSchema, TrialSchema, type Grade, type Trial } from "../src/shared/contracts.js";
+import { GradeSchema, TrialSchema, type Grade, type Trial } from "../src/shared/api/contracts.js";
 
 function trial(id: string, over: Partial<Trial> = {}): Trial {
   return TrialSchema.parse({

@@ -9,7 +9,7 @@ import { AnySearchClient } from "../src/providers/anysearch.js";
 import { CollectionService } from "../src/service/collection-service.js";
 import { collectionCandidateArgs, collectionDomains, collectionProgress, collectionSourceLinks } from "../src/service/collection-workflow.js";
 import { COLLECTION_WORKFLOW_VERSION, CollectionConfigSchema, type CollectionSource } from "../src/shared/collection.js";
-import { ModelProfileSchema } from "../src/shared/contracts.js";
+import { ModelProfileSchema } from "../src/shared/api/contracts.js";
 import { sha256OfJsonable, sha256OfText } from "../src/shared/hashing.js";
 import { buildUserContent } from "../src/runner/prompt.js";
 import { publicQuestion } from "../src/import/validation.js";

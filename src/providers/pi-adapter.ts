@@ -16,7 +16,7 @@ import {
 } from "@earendil-works/pi-ai";
 import { stream as ocStream, streamSimple as ocStreamSimple } from "@earendil-works/pi-ai/api/openai-completions";
 import { stream as amStream, streamSimple as amStreamSimple } from "@earendil-works/pi-ai/api/anthropic-messages";
-import type { ModelEntry, ModelProfile, ModelsConfig } from "../shared/contracts.js";
+import type { ModelEntry, ModelProfile, ModelsConfig } from "../shared/api/contracts.js";
 
 /** Stream implementations per supported api id. */
 function streamsForApi(api: string): ProviderStreams {

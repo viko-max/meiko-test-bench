@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { gradeObjective } from "../src/grading/objective.js";
 import { assertScoring } from "../src/grading/scoring.js";
-import { PublicQuestionSchema, ScoringSpecSchema } from "../src/shared/contracts.js";
+import { PublicQuestionSchema, ScoringSpecSchema } from "../src/shared/api/contracts.js";
 
 const q = PublicQuestionSchema.parse({ id: "aliases", version: "1", subject: "math", answerKind: "single_choice", stem: "Choose one.",
   options: { A: "one half", B: "two quarters", C: "three quarters" }, assets: [] });

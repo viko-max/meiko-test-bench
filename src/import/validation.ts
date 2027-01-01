@@ -1,6 +1,6 @@
 import { unified } from "unified";
 import remarkParse from "remark-parse";
-import { PublicQuestionSchema, ScoringSpecSchema, IdentifierSchema, assertPublicAssetsClean, type PublicQuestion, type ScoringSpec } from "../shared/contracts.js";
+import { PublicQuestionSchema, ScoringSpecSchema, IdentifierSchema, assertPublicAssetsClean, type PublicQuestion, type ScoringSpec } from "../shared/api/contracts.js";
 import { mediaTypeForRef } from "../dataset/parse.js";
 import type { DraftQuestion } from "./import-service.js";
 

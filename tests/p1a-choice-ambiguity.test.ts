@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { gradeObjective } from "../src/grading/objective.js";
-import { PublicQuestionSchema, ScoringSpecSchema } from "../src/shared/contracts.js";
+import { PublicQuestionSchema, ScoringSpecSchema } from "../src/shared/api/contracts.js";
 
 const q = PublicQuestionSchema.parse({ id: "q", version: "1", subject: "m", answerKind: "single_choice", stem: "pick", options: { A: "1", B: "2", C: "3", D: "4" }, assets: [] });
 const spec = (reference: string) => ScoringSpecSchema.parse({ questionId: "q", questionVersion: "1", scoringVersion: "1", answerKind: "single_choice", maxScore: 5, reference, deterministicLocked: true });

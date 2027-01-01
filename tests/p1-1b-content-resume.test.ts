@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { answerReusable } from "../src/runner/archive.js";
-import { TrialSchema } from "../src/shared/contracts.js";
+import { TrialSchema } from "../src/shared/api/contracts.js";
 
 const trial = (digest?: string) =>
   TrialSchema.parse({

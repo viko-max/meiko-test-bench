@@ -5,7 +5,7 @@ import sharp from "sharp";
 import { tmp } from "./helpers/tmp.js";
 import { createModels, fauxProvider, fauxAssistantMessage, type FauxModelDefinition } from "@earendil-works/pi-ai";
 import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
-import { ModelProfileSchema, ProtectionLimitsSchema } from "../src/shared/contracts.js";
+import { ModelProfileSchema, ProtectionLimitsSchema } from "../src/shared/api/contracts.js";
 import { AdvisorConfigSchema, readAdvisorConfig, saveAdvisorConfig } from "../src/advisor/advisor-config.js";
 import { ReviewService, type ReviewQueueItem } from "../src/service/review-service.js";
 import { runBatch } from "../src/runner/batch.js";

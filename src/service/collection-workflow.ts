@@ -1,7 +1,7 @@
 import { Type } from "@earendil-works/pi-ai";
 import { unified } from "unified";
 import remarkParse from "remark-parse";
-import { AnswerKind } from "../shared/contracts.js";
+import { AnswerKind } from "../shared/api/contracts.js";
 import type { CollectionSession, CollectionSource } from "../shared/collection.js";
 import { publicSearchUrl, type SearchDomains } from "../providers/anysearch.js";
 

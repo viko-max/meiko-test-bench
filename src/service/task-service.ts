@@ -10,15 +10,15 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
-import type { AnswerMode } from "../shared/contracts.js";
-import { GradeSchema, TrialSchema, type Grade, type Trial } from "../shared/contracts.js";
+import type { AnswerMode } from "../shared/api/contracts.js";
+import { GradeSchema, TrialSchema, type Grade, type Trial } from "../shared/api/contracts.js";
 import { runBatch, type BatchParams } from "../runner/batch.js";
 import { loadValidAnswers, readManifest } from "../runner/answer-source.js";
 import type { TaskEvent } from "../runner/task-events.js";
 import { importDataset } from "../dataset/import.js";
 import { buildModeReport, type ModeReport } from "../reporting/report.js";
 import { taskTelemetry, type TaskTelemetry } from "./task-metrics.js";
-import type { TrialMetrics } from "../shared/metrics.js";
+import type { TrialMetrics } from "../shared/api/metrics.js";
 import { classifyArchived } from "../runner/resume.js";
 import { EXECUTION_POLICY_VERSION } from "../shared/execution-policy.js";
 import { prepareRecovery, recoveryContext } from "../runner/recovery.js";

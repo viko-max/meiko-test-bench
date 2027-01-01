@@ -20,7 +20,7 @@
  */
 import { unified } from "unified";
 import remarkParse from "remark-parse";
-import type { GradeItem, GradingStatus, PublicQuestion, ScoringSpec } from "../shared/contracts.js";
+import type { GradeItem, GradingStatus, PublicQuestion, ScoringSpec } from "../shared/api/contracts.js";
 import { normalizeOptionLabel } from "./scoring.js";
 
 export const OBJECTIVE_GRADER_VERSION = "objective-v4";

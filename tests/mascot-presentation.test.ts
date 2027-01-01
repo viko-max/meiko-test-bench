@@ -3,7 +3,7 @@ import { getCapabilities, setCapabilities, stripTerminalSequences, visibleWidth 
 import { MASCOT_COLORWAYS, prepareMascotImage, rasterizeMascot, renderMascotDisplay, renderMascotImage, TERMINAL_BACKGROUND } from "../src/tui/mascot.js";
 import { mascotStatus, runtimeStatusLine } from "../src/tui/mascot-status.js";
 import { renderWordmark } from "../src/tui/wordmark.js";
-import { summarizeRequests } from "../src/shared/metrics.js";
+import { summarizeRequests } from "../src/shared/api/metrics.js";
 import type { TaskStatus } from "../src/service/task-service.js";
 import { ExamApp } from "../src/tui/app.js";
 import { ExamTui } from "../src/tui/controller.js";

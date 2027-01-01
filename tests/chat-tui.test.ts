@@ -6,7 +6,7 @@ import { createModels, fauxProvider, fauxAssistantMessage } from "@earendil-work
 import { stripTerminalSequences, visibleWidth } from "@earendil-works/pi-tui";
 import { ExamApp } from "../src/tui/app.js";
 import { ExamTui } from "../src/tui/controller.js";
-import { ModelProfileSchema } from "../src/shared/contracts.js";
+import { ModelProfileSchema } from "../src/shared/api/contracts.js";
 import { prepareMascotImage } from "../src/tui/mascot.js";
 
 beforeAll(prepareMascotImage, 20000);

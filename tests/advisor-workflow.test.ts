@@ -4,7 +4,7 @@ import { join } from "node:path";
 import sharp from "sharp";
 import { tmp } from "./helpers/tmp.js";
 import { createModels, fauxProvider, fauxAssistantMessage, type SimpleStreamOptions } from "@earendil-works/pi-ai";
-import { ModelProfileSchema, ProtectionLimitsSchema } from "../src/shared/contracts.js";
+import { ModelProfileSchema, ProtectionLimitsSchema } from "../src/shared/api/contracts.js";
 import { AdvisorConfigSchema } from "../src/advisor/advisor-config.js";
 import { AdvisorService } from "../src/service/advisor-service.js";
 import { ReviewService } from "../src/service/review-service.js";

@@ -3,7 +3,7 @@
  * allowed; any credential-shaped value or secret-bearing key is rejected.
  */
 import { readFileSync } from "node:fs";
-import { ModelsConfigSchema, type ModelsConfig } from "../shared/contracts.js";
+import { ModelsConfigSchema, type ModelsConfig } from "../shared/api/contracts.js";
 import { assertNoCredentials } from "../shared/creds.js";
 
 /** Recursively drop `$`-prefixed documentation keys (e.g. `$comment`). */

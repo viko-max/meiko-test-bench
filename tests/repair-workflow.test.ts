@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { tmp } from "./helpers/tmp.js";
 import sharp from "sharp";
 import { createModels, fauxAssistantMessage, fauxProvider } from "@earendil-works/pi-ai";
-import { ModelProfileSchema, PublicQuestionSchema, type Grade, type Trial } from "../src/shared/contracts.js";
+import { ModelProfileSchema, PublicQuestionSchema, type Grade, type Trial } from "../src/shared/api/contracts.js";
 import { loadArchivedTrials, writeGradeFile } from "../src/runner/archive.js";
 import { loadQuestionImages, runBatch, type BatchParams } from "../src/runner/batch.js";
 import { importDataset } from "../src/dataset/import.js";
