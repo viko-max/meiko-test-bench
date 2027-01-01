@@ -1,15 +1,14 @@
 /**
  * 本机服务的安全基线：Host 校验（挡 DNS 重绑定）、启动令牌校验、统一的错误响应。
- * 接口前缀、令牌头名、401 和错误体 schema 都来自 ../shared/api，这里不重复定义。
+ * 接口前缀、受保护的路径根、令牌头名、401 和错误体 schema 都来自 ../shared/api，这里不重复定义。
  */
 import { createHash, timingSafeEqual } from "node:crypto";
 import type { MiddlewareHandler } from "hono";
 import type { z } from "zod";
-import { HTTP_STATUS_UNAUTHORIZED, TOKEN_HEADER } from "../shared/api/protocol.js";
+import { API_ROOT, HTTP_STATUS_UNAUTHORIZED, TOKEN_HEADER } from "../shared/api/protocol.js";
 import { ApiErrorResponseSchema, type ApiErrorCode } from "../shared/api/schemas.js";
 import {
   ALLOWED_HOSTNAMES,
-  API_ROOT,
   ERROR_CODES,
   HEADER_CACHE_CONTROL,
   HEADER_CONTENT_TYPE,

@@ -3,6 +3,13 @@
 /** 所有接口共用的版本化前缀。 */
 export const API_PREFIX = "/api/v1";
 
+/** 受令牌保护的路径根：取接口前缀的第一段（/api/v1 → /api），将来增加新版本号时也在保护范围内。服务端用它做令牌校验，开发服务器的代理也以它为键。 */
+const apiPrefixSegments = API_PREFIX.split("/").filter((segment) => segment.length > 0);
+export const API_ROOT = `/${apiPrefixSegments[0] ?? ""}`;
+
+/** 开发脚本（npm run web:dev）把本机服务地址交给 Vite 开发服务器时用的环境变量名；Vite 把 API_ROOT 下的请求代理到这个地址。 */
+export const DEV_PROXY_TARGET_ENV = "MEIKO_LOCAL_SERVER_ORIGIN";
+
 /** 请求头中承载启动令牌的字段名。 */
 export const TOKEN_HEADER = "x-meiko-token";
 

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   API_PREFIX,
+  API_ROOT,
+  DEV_PROXY_TARGET_ENV,
   TOKEN_HEADER,
   TOKEN_FRAGMENT_PARAM,
   META_PATH,
@@ -85,6 +87,23 @@ describe("共享协议常量", () => {
   it("未授权的 HTTP 状态码只定义一次且固定为 401", () => {
     expect(HTTP_STATUS_UNAUTHORIZED).toBe(401);
     expect(new ApiUnauthorizedError().status).toBe(HTTP_STATUS_UNAUTHORIZED);
+  });
+
+  it("受令牌保护的路径根是接口前缀的第一段，所有接口路径都落在它之下", () => {
+    expect(API_ROOT).toBe("/api");
+    // 将来增加新版本号（/api/v2/…）时，只要前缀还是 /api 开头就仍在保护范围内。
+    expect(API_PREFIX === API_ROOT || API_PREFIX.startsWith(`${API_ROOT}/`)).toBe(true);
+    for (const path of [META_PATH, EXIT_PATH, buildApiPath("/runs/abc")]) {
+      expect(path === API_ROOT || path.startsWith(`${API_ROOT}/`)).toBe(true);
+    }
+    // 不是 /api 开头的路径不算接口路径。
+    expect("/apiv1/meta".startsWith(`${API_ROOT}/`)).toBe(false);
+    expect("/".startsWith(`${API_ROOT}/`)).toBe(false);
+  });
+
+  it("开发脚本把本机服务地址交给 Vite 时用的环境变量名只定义一次且是合法的环境变量名", () => {
+    expect(DEV_PROXY_TARGET_ENV).toBe("MEIKO_LOCAL_SERVER_ORIGIN");
+    expect(DEV_PROXY_TARGET_ENV).toMatch(/^[A-Z][A-Z0-9_]*$/);
   });
 });
 

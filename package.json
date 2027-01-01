@@ -10,12 +10,15 @@
     "node": ">=22.19.0"
   },
   "scripts": {
-    "typecheck": "tsc -p tsconfig.tests.json",
-    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.tests.json && npm run typecheck -w web",
+    "build": "tsc -p tsconfig.json && npm run build -w web",
     "pretest": "npm run build",
     "test": "vitest run --fileParallelism=false",
     "pretest:watch": "npm run build",
     "test:watch": "vitest --fileParallelism=false",
+    "test:web": "npm run test -w web",
+    "web": "tsx scripts/web.ts",
+    "web:dev": "tsx scripts/web-dev.ts",
     "tui": "tsx src/tui/main.ts",
     "demo": "tsx src/tui/main.ts --demo",
     "cli": "tsx src/tui/cli.ts",

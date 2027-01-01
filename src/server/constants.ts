@@ -1,8 +1,7 @@
 /**
  * 本机服务的常量：所有可变的值只在这里定义一次。
- * 与网页端共享的协议常量（接口前缀、令牌头名、令牌片段参数名、401 等）从 ../shared/api 导入，这里不重复定义。
+ * 与网页端共享的协议常量（接口前缀、受保护的路径根、令牌头名、令牌片段参数名、401 等）从 ../shared/api 导入，这里不重复定义。
  */
-import { API_PREFIX } from "../shared/api/protocol.js";
 import type { ApiErrorCode } from "../shared/api/schemas.js";
 
 // ---------- 地址与端口 ----------
@@ -82,10 +81,7 @@ export const CORS_HEADER_PREFIX = "access-control-allow-";
 
 // ---------- 路径与产物 ----------
 
-/** 受令牌保护的路径根：取共享接口前缀的第一段（/api/v1 → /api），将来增加新版本号时也在保护范围内。 */
-const apiPrefixSegments = API_PREFIX.split("/").filter((segment) => segment.length > 0);
-export const API_ROOT = `/${apiPrefixSegments[0] ?? ""}`;
-/** Hono 路由的通配路径：匹配所有路径。 */
+/** Hono 路由的通配路径：匹配所有路径。受令牌保护的路径根 API_ROOT 在共享契约 ../shared/api/protocol 里。 */
 export const ANY_PATH = "*";
 
 /** 网页产物目录相对项目目录的位置，以及入口文件名。 */
